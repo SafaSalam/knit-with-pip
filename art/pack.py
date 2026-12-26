@@ -8,10 +8,11 @@ def strip(name,files,ox=0,oy=0):
     for i,x in enumerate(f): m.paste(x,(i*w,0))
     m.save(f'{D}s_{name}.webp',lossless=True,quality=90,method=4);print(name,m.size,os.path.getsize(f'{D}s_{name}.webp')//1024,'KB')
 strip('home',[f'home{i}' for i in range(12)]);strip('eye',[f'eye{i}' for i in range(12)],98,93)
+for k in('crown','crowneye'): strip(k,[f'{k}{i}' for i in range(12)],98,93)
 for k in range(11): strip(f'shell{k}',[f'shell{k}_{i}' for i in range(12)],16,97)
-for p,ks in(('st','in around through off'),('kn','loop tuck pull snug slide'),('co','twist slip hug')):
+for p,ks in(('st','in around through off'),('kn','loop tuck pull snug slide'),('co','twist slip hug'),('of','knit lift over finish')):
     for i,k in enumerate(ks.split()): strip(k,[f'{p}{i*8+j}' for j in range(8)])
-for k in('gather','ridges','hole','wide'): strip(k,[f'{k}{j}' for j in range(8)])
+for k in('gather','ridges','hole','wide','edge','pucker'): strip(k,[f'{k}{j}' for j in range(8)])
 f=pix(o('home3'),pal,7).convert('RGB');ic=f.crop((27,93,130,196))
 for n in(192,512): ic.resize((n,n),0).save(f'{D}icon-{n}.png')
 ic.resize((180,180),0).save(f'{D}apple-touch-icon.png')

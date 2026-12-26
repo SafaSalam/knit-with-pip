@@ -200,6 +200,17 @@ bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();op=[]
 for o in ey:
     me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));me.transform(o.matrix_world);co=np.empty(len(me.vertices)*3,'f');me.vertices.foreach_get('co',co)
     n=bpy.data.objects.new('e',me);col.objects.link(n);bpy.data.objects.remove(o);op.append(n);pip.append((n,co.reshape(-1,3),'open'))
+if os.environ.get('CROWN'):
+    cx_,cy_,z0,rc=1.80,-.16,2.04,.25
+    pts=[tube([(cx_+rc*math.cos(a),cy_+rc*math.sin(a),z0) for a in np.linspace(0,TP,28)[:-1]],.032,gold,True)]
+    for k in range(7):
+        a=TP*(k+.25)/7;x,y=cx_+rc*math.cos(a),cy_+rc*math.sin(a);u_=TP/14
+        L_=[(cx_+rc*math.cos(a-u_),cy_+rc*math.sin(a-u_),z0),(cx_+rc*1.12*math.cos(a),cy_+rc*1.12*math.sin(a),z0+.19),(cx_+rc*math.cos(a+u_),cy_+rc*math.sin(a+u_),z0)]
+        pts+=[tube(L_,.022,gold,kind='POLY'),ball((L_[1][0],L_[1][1],z0+.22),.047,pearl,16)]
+    bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get()
+    for o in pts:
+        me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));me.transform(o.matrix_world);co=np.empty(len(me.vertices)*3,'f');me.vertices.foreach_get('co',co)
+        n=bpy.data.objects.new('cr',me);col.objects.link(n);bpy.data.objects.remove(o);pip.append((n,co.reshape(-1,3),'crown'))
 rose_=[n for n,c,m in pip if m=='rose']
 dc=np.empty(len(DR.data.vertices)*3,'f');DR.data.vertices.foreach_get('co',dc);dc=dc.reshape(-1,3)
 def setco(n,c): n.data.vertices.foreach_set('co',c.astype('f').ravel());n.data.update()

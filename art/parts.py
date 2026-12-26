@@ -4,9 +4,9 @@ def text(name,lines,size,lh,col=(94,15,43)):
     im=Image.new('L',(175,lh*len(lines)+(22 if name[:2]=='w_' else 14)),0);d=ImageDraw.Draw(im);d.fontmode='L'
     for i,l in enumerate(lines): d.text((87,(5 if name[:2]=='w_' else 2)+lh*i),l,font=f,fill=255,anchor='ma')
     m=im.point(lambda v:255 if v>105 else 0);o=Image.new('RGBA',im.size,col+(0,));o.putalpha(m);o.save(f'a/t_{name}.png')
-T=dict(home=['Knit Pip a','bigger shell'],gather=['Find these','for real'],grow=['Pip grew','a little'],check=['Hold yours','up to this'],yay=['You really','knitted that'],slip_yay=['You tied','a slip knot'],cast_yay=['Twelve little','stitches'],makes=['Things','you made'])
+T=dict(home=['Knit Pip a','bigger shell'],gather=['Find these','for real'],grow=['Pip grew','a little'],check=['Hold yours','up to this'],yay=['You really','knitted that'],slip_yay=['You tied','a slip knot'],cast_yay=['Twelve little','stitches'],makes=['Things','you made'],crown=['Pip got','a crown'],off_yay=['You made','a real thing'])
 for k,v in T.items(): text(k,v,26,26)
-for w in ['in','around','through','off','loop','tuck','pull','snug','slide','twist','slip']: text('w_'+w,[w],39,39)
+for w in ['in','around','through','off','loop','tuck','pull','snug','slide','twist','slip','knit','lift','over','finish']: text('w_'+w,[w],39,39)
 text('w_hug',['snug'],39,41)
 P=['#FFFFFF','#FBE9E6','#F1CFCD','#DDAAAB','#B97784']
 def pearl(n,name,ring=False):

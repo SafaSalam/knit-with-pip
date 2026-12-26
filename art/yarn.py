@@ -42,18 +42,24 @@ if what=='stitch':
     for i in range(1,n): loop(xs-P*i)
     pass
     cam_t=(-.38,0,-.42);dist=11;width=2.75
-if what in('slip','cast'):
+if what in('slip','cast','off'):
     satinfloor(3.0);cam_t=(-.38,0,-.42);dist=11;width=2.75
-elif what in('ridges','hole','wide'):
+elif what in('ridges','hole','wide','edge','pucker'):
     satinfloor(1.25);rows=11;n=7
     def warp(p):
         x,y,z=p
         if what=='hole':
             dx,dz=x-.15,z-.2;d=math.hypot(dx,dz)+1e-6;k=.34*math.exp(-(d/.42)**2)/d;return (x+dx*k,y,z+dz*k)
+        if what=='pucker':
+            q=min(1,max(0,(z+.9)/2.5));q=q*q*(3-2*q);return (x*(1-.36*q),y-.16*q*math.sin(x*7),z+.13*q*math.sin(x*5.2+.6))
         if what=='wide': return (x*(1.05+.24*(z)),y,z)
         return (x+.02*math.sin(z*5),y,z)
     for j in range(rows): row(n,(j-(rows-1)/2)*H,1 if j%2 else -1,warp,x0=-P*n/2)
-    if what=='wide': pass
+    if what in('edge','pucker'):
+        zt=(rows-1)/2*H+.74
+        for i in range(n):
+            cx=-P*n/2+P*(i+.95);b=cx-P
+            tube([warp(p) for p in[(cx+.1,.1,zt-.8),(cx,-.1,zt-.62),(cx-.2,-.22,zt-.5),(b,-.22,zt-.46),(b-.13,-.13,zt-.46),(b-.17,0,zt-.46),(b-.13,.13,zt-.46),(b,.2,zt-.46),(cx-.2,.2,zt-.5),(cx,.1,zt-.62),(cx-.1,.1,zt-.8)]],YR,new)
     cam_t=(0,0,-.95);dist=14;width=5.6
 def ar(loc,size,e,c):
     d=bpy.data.lights.new('a','AREA');d.size=size;d.energy=e;d.color=c;o=bpy.data.objects.new('a',d);o.location=loc;o.rotation_euler=(-Vector(loc)).to_track_quat('-Z','Y').to_euler();col.objects.link(o)
@@ -156,6 +162,59 @@ elif what=='cast':
         return [tube([tuple(p) for p in rs(K,70)],YR,new)]
     needle((-9,0,nz),(tipx+.35,0,nz),.62)
     tube([tuple(p) for p in rs(pre+[(-.38,-.02,nz-.305)],200)],YR,yarn)
+    for f in FR:
+        o=frame(f);shot(f)
+        for q_ in o:bpy.data.objects.remove(q_)
+elif what=='off':
+    B_,A_=-.63,-.17;rr0=NR+YR*.95;arr=lambda p:np.array(p,float)
+    def lp(cx,top,w=.13,base=-.80,rr=rr0):
+        tx,ty,tz=top
+        return arr([(cx+w*1.7,.10,base),(cx+w*1.05+.2*(tx-cx),-.02+.2*ty,base+.16),(tx+w,ty-rr*.95,tz-.24),(tx+w*.85,ty-rr*1.12,tz-.02),(tx+w*.45,ty-rr*.72,tz+rr*.85),(tx,ty,tz+rr*1.15),(tx-w*.45,ty+rr*.72,tz+rr*.85),(tx-w*.85,ty+rr*1.12,tz-.02),(tx-w,ty+rr*.95,tz-.24),(cx-w*1.05+.2*(tx-cx),.02+.2*ty,base+.16),(cx-w*1.7,.10,base)])
+    def drop(cx):
+        b=cx-P;return arr([(cx+.1,.1,-.8),(cx,-.1,-.62),(cx-.2,-.24,-.5),(b,-.24,-.46),(b-.15,-.14,-.46),(b-.19,0,-.46),(b-.15,.14,-.46),(b,.22,-.46),(cx-.2,.2,-.5),(cx,.1,-.62),(cx-.1,.1,-.8)])
+    fin=min(int(q) for q in A[5].split(','))>=24
+    assert fin or max(int(q) for q in A[5].split(','))<24
+    for j in range(9): row(6 if fin else 10,-H*(9-j)-.50,1 if j%2 else -1,x0=-.88 if fin else -P*5.5)
+    for cx in (.29,.75,1.21,1.67): tube([tuple(p) for p in drop(cx)],YR,new)
+    if fin: tube([tuple(p) for p in drop(A_)],YR,new)
+    mixp=lambda a,b,t:a*(1-t)+b*t
+    def keys(ks,t):
+        for (t0,k0),(t1,k1) in zip(ks,ks[1:]):
+            if t<=t1: return mixp(arr(k0),arr(k1),ez(max(0,(t-t0)/(t1-t0))))
+        return arr(ks[-1][1])
+    T=lambda p,m=new:tube([tuple(q) for q in p],YR,m)
+    yn=lambda x:arr([(x+.1,.14,-.75),(x+.3,.36,-.5),(x+.7,.46,-.05),(x+1.4,.5,.32),(x+3.2,.4,.75)])
+    A0=lp(A_,(A_,0,0));Ab=A0.copy();Ab[1:5,1]-=[.04,.24,.26,.18]
+    A1=arr([(A_+.1,.1,-.8),(A_+.1,-.1,-.6),(A_+.12,-.46,-.2),(A_+.1,-.5,.12),(A_+.05,-.40,.40),(A_,-.15,.50),(A_-.05,.08,.42),(A_-.1,.2,.14),(A_-.12,.2,-.2),(A_-.12,.1,-.6),(A_-.1,.1,-.8)])
+    A2=arr([(A_+.1,.1,-.8),(A_,-.1,-.5),(A_-.15,-.42,.0),(B_,-.50,.30),(B_-.28,-.40,.46),(B_-.40,-.12,.50),(B_-.28,.16,.44),(B_,.3,.30),(A_-.15,.26,.0),(A_,.1,-.5),(A_-.1,.1,-.8)])
+    A3=arr([(A_+.1,.1,-.8),(A_,-.1,-.6),(A_-.15,-.34,-.3),(B_,-.34,-.16),(B_-.32,-.24,-.12),(B_-.42,0,-.12),(B_-.32,.2,-.12),(B_,.28,-.16),(A_-.15,.26,-.3),(A_,.1,-.6),(A_-.1,.1,-.8)])
+    A4=drop(A_)
+    def left(tip,o):
+        tip=arr(tip);p=arr((-3.4,0,0));d=nrm_(tip-p);o.append(needle(tip-d*9,tip,.5))
+        for cx in(-1.09,-1.55,-2.01):
+            x=cx-.2;q=p+(tip-p)*((x-p[0])/(tip[0]-p[0]));o.append(T(lp(cx,tuple(q)),yarn))
+    nrm_=lambda v:v/np.linalg.norm(v)
+    def frame(f):
+        mv,t=f//8,(f%8+1)/8;o=[]
+        if mv==0:
+            zR=-.24+.24*cl((t-.55)/.4);xR=-.38-.52*cl(t/.45);xL=-.36-.66*cl((t-.5)/.45)
+            left((xL,0,0),o);o.append(needle((9,0,zR),(xR,0,zR),.5));o.append(T(lp(A_,(A_,0,zR))))
+            dn=cl((t-.5)/.4);o.append(T(lp(B_,(B_,0,-.46*dn),rr=rr0*(1-.45*dn)),yarn))
+            up=cl((t-.3)/.45)
+            if up>0: o.append(T(lp(B_,(B_,.10*(1-up),-.55*(1-up)+zR*up),rr=rr0*(.5+.5*up),base=-.74)))
+            o.append(T(yn(A_+(B_-A_)*up)))
+        elif mv<3:
+            if mv==1:
+                Lt=keys([(0,(-1.02,0,0)),(.25,(-1.0,-.34,-.12)),(.6,(.06,-.31,-.10)),(1,(.04,-.31,.22))],t);Ap=keys([(0,A0),(.35,A0),(.6,Ab),(1,A1)],t)
+            else:
+                Lt=keys([(0,(.04,-.31,.22)),(.45,(-.86,-.26,.34)),(.65,(-1.22,-.2,.2)),(1,(-1.02,0,0))],t);Ap=keys([(0,A1),(.45,A2),(.7,A3),(1,A4)],t)
+            left(Lt,o);o+=[needle((9,0,0),(-.90,0,0),.5),T(lp(B_,(B_,0,0),base=-.74)),T(Ap),T(yn(B_))]
+        else:
+            g=cl((t-.6)/.4);big=lp(B_,(B_,0,.10),w=.17,base=-.74,rr=.27);sm=lp(B_,(B_,0,-.44),w=.09,base=-.74,rr=.13);o.append(T(mixp(big,sm,g)))
+            op=rs([(B_+.1,.14,-.75),(B_+.5,.4,-.45),(B_+1.0,.35,.10),(B_+.75,.15,.45),(B_+.3,0,.24),(B_-.25,0,.06),(B_-.62,-.05,-.12),(B_-.80,-.1,-.45)],80)
+            ti=rs([(B_+.1,.14,-.75),(B_+.2,.22,-.62),(B_+.24,.2,-.48),(B_+.18,.1,-.40),(B_+.08,0,-.40),(B_-.16,0,-.42),(B_-.55,-.06,-.55),(B_-.95,-.1,-1.0)],80)
+            m=int(34+46*cl(t/.6));o.append(T(mixp(op,ti,g)[:max(4,m)]))
+        return o
     for f in FR:
         o=frame(f);shot(f)
         for q_ in o:bpy.data.objects.remove(q_)
