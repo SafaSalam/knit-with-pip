@@ -112,7 +112,7 @@ label.main input { position: absolute; inset: 0; opacity: 0; cursor: pointer; fo
 /* Shorter phones: smaller lettering, so Pip keeps their space. */
 @media (max-height: 760px) {
   .title { top: calc(max(8px, env(safe-area-inset-top)) + 14px); }
-  .title img { width: 270px; }
+  .title img { width: 236px; }
   .makes { top: calc(max(8px, env(safe-area-inset-top)) + 156px); }
   .panel { padding: 14px 18px; }
   .main { min-height: 50px; }
