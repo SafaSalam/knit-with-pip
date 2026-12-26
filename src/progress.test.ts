@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { addOne, currentLesson, finish, fresh, isFull, isOpen, parse, restart, shellStage, takeOne, TOP_STAGE } from './progress';
+import { LESSONS, type LessonId } from './lessons';
+
+const times = (p: ReturnType<typeof fresh>, id: LessonId, n: number) => {
+  for (let i = 0; i < n; i++) p = addOne(p, id);
+  return p;
+};
+
+describe('Pip’s shell', () => {
+  it('starts as a baby shell and is biggest when all three lessons are finished', () => {
+    let p = fresh();
+    expect(shellStage(p)).toBe(0);
+    for (const l of LESSONS) p = finish(times(p, l.id, l.goal), l.id);
+    expect(shellStage(p)).toBe(TOP_STAGE);
+  });
+
+  it('grows once for the knot, at 6 and 12 stitches, and with every row', () => {
+    let p = finish(times(fresh(), 'slip', 1), 'slip');
+    expect(shellStage(p)).toBe(1);
+    expect(shellStage(times(p, 'cast', 4))).toBe(1);
+    expect(shellStage(times(p, 'cast', 5))).toBe(2);
+    p = finish(times(p, 'cast', 11), 'cast');
+    for (let r = 1; r <= 8; r++) {
+      p = addOne(p, 'knit');
+      expect(shellStage(p)).toBe(3 + r);
+    }
+  });
+
+  it('does not shrink when a finished lesson is started again', () => {
+    const p = finish(times(fresh(), 'slip', 1), 'slip');
+    expect(shellStage(restart(p, 'slip'))).toBe(1);
+  });
+});
+
+describe('counting', () => {
+  it('starts from the slip knot and stops at the goal', () => {
+    expect(takeOne(fresh(), 'cast').count.cast).toBe(1);
+    const p = times(fresh(), 'cast', 40);
+    expect(p.count.cast).toBe(12);
+    expect(isFull(p, 'cast')).toBe(true);
+    expect(isFull(takeOne(p, 'cast'), 'cast')).toBe(false);
+  });
+});
+
+describe('lesson order', () => {
+  it('opens each lesson after the one before it', () => {
+    let p = fresh();
+    expect([isOpen(p, 'slip'), isOpen(p, 'cast'), isOpen(p, 'knit')]).toEqual([true, false, false]);
+    p = finish(p, 'slip');
+    expect(currentLesson(p)).toBe('cast');
+    expect(isOpen(p, 'knit')).toBe(false);
+  });
+});
+
+describe('saved progress', () => {
+  it('survives a round trip', () => {
+    const p = { ...finish(times(fresh(), 'slip', 1), 'slip'), gathered: true, pace: 2, sound: false };
+    expect(parse(JSON.stringify(p))).toEqual(p);
+  });
+
+  it('ignores damaged or impossible values', () => {
+    expect(parse('{oops')).toEqual(fresh());
+    expect(parse('null')).toEqual(fresh());
+    expect(parse('{"v":9}')).toEqual(fresh());
+    const p = parse('{"v":1,"count":{"slip":-4,"cast":900,"knit":"x"},"pace":7}');
+    expect(p.count).toEqual({ slip: 0, cast: 12, knit: 0 });
+    expect(p.pace).toBe(1);
+  });
+});
