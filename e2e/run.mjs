@@ -1,0 +1,155 @@
+// Walks through all three lessons in a real browser, the way a learner would.
+import { createRequire } from 'node:module';
+import { mkdirSync, readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { preview } from 'vite';
+const require = createRequire(import.meta.url);
+let pw;
+try {
+  pw = require('playwright');
+} catch {
+  pw = createRequire('/opt/node22/lib/node_modules/')('playwright');
+}
+
+mkdirSync('e2e/shots', { recursive: true });
+const server = await preview({ preview: { port: 4179 }, logLevel: 'error' });
+const url = 'http://localhost:4179/';
+const browser = await pw.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const problems = [];
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+ctx.setDefaultTimeout(6000);
+const page = await ctx.newPage();
+page.on('pageerror', (e) => problems.push(e.message));
+page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+page.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
+
+const press = (name, exact = false) => page.getByRole('button', { name, exact }).click();
+const title = () => page.locator('h1 img').getAttribute('alt');
+const shot = (n) => page.screenshot({ path: `e2e/shots/${n}.png` });
+const shell = () => page.locator('.scene img[src*="shell"]').getAttribute('src').then((s) => +s.match(/shell(\d+)/)[1]);
+
+try {
+  await page.goto(url);
+  await page.waitForTimeout(800);
+  await shot('home');
+  assert.equal(await shell(), 0);
+  await press('Boop Pip');
+  assert.equal(await page.getByRole('status').innerText(), 'Boop received!');
+  await press('Slip knot');
+  await shot('lessons');
+  await press('Knit stitch', true);
+  assert.equal(await page.getByRole('status').innerText(), 'One lesson at a time');
+  await press('Slip knot', false).catch(() => page.locator('.lesson-name').click());
+
+  await press('Let’s go');
+  assert.equal(await title(), 'Find these for real');
+  await press('Still looking');
+  assert.equal(await title(), 'Find these for real');
+  for (const t of ['Chunky yarn', '5 mm needles', 'Scissors']) await press(new RegExp(t));
+  await shot('gather');
+  await press('Show me how');
+
+  // Slip knot: practise three times, then make a real one
+  for (let r = 0; r < 3; r++) for (const m of ['Loop', 'Tuck', 'Pull', 'Snug', 'Slide']) await press(m, true);
+  await page.waitForTimeout(950);
+  await shot('slip');
+  await press('Now for real');
+  await press('I tied one');
+  await page.waitForTimeout(1700);
+  assert.equal(await shell(), 1);
+  await shot('grow');
+  await press('Check mine');
+  await press('It’s stuck');
+  await page.waitForTimeout(950);
+  await shot('check-slip');
+  await press('Fixed it');
+  assert.equal(await title(), 'You tied a slip knot');
+
+  // Keep a photo
+  const png = readFileSync('public/icon-512.png');
+  await page.locator('input[type=file]').setInputFiles({ name: 'knot.png', mimeType: 'image/png', buffer: png });
+  await page.getByText('Saved! Add another?').waitFor();
+  await shot('yay');
+
+  // Casting on: the slip knot is stitch one, eleven more to make
+  await press('Next: casting on');
+  await page.waitForTimeout(950);
+  await shot('cast');
+  await press('Skip, I know this');
+  await press('Pause', true);
+  for (let i = 2; i <= 5; i++) await press('I made one');
+  await press(/Take one stitch/);
+  await press('I made one');
+  await press('I made one');
+  assert.equal(await title(), 'Pip grew a little');
+
+  // Closing the app halfway keeps the count
+  await page.reload();
+  await page.waitForTimeout(400);
+  assert.equal(await page.getByText('6 of 12 stitches').count(), 1);
+  assert.equal(await shell(), 2);
+  await press('Keep going');
+  for (let i = 7; i <= 12; i++) await press('I made one');
+  await press('Check mine');
+  await page.waitForTimeout(950);
+  await shot('check-cast');
+  await press('Mine’s like that');
+  await press('Next: knit stitch');
+
+  // Knit stitch: the beat moves on by itself, and every row grows Pip
+  await press('Skip, I know this');
+  assert.equal(await title(), 'In');
+  await page.waitForTimeout(2200);
+  assert.equal(await title(), 'Around');
+  await shot('knit');
+  for (let r = 1; r <= 8; r++) {
+    await press('I finished a row');
+    await page.waitForTimeout(760);
+    if (r < 8) {
+      assert.equal(await shell(), Math.min(10, 3 + r));
+      await press(`On to row ${r + 1}`);
+    }
+  }
+  await press('Check mine');
+  await press('It has a hole');
+  await shot('check-knit');
+  await press('It got wider');
+  await press('Fixed it');
+  assert.equal(await title(), 'You really knitted that');
+  await page.waitForTimeout(700);
+  await shot('done');
+  await press('Back to Pip', true).catch(() => page.locator('.panel .main').last().click());
+
+  // The phone's back button returns home
+  await press('Things you made');
+  await page.locator('figure img').waitFor();
+  assert.equal(await page.locator('figure').count(), 1);
+  await shot('makes');
+  await press(/Delete photo/);
+  await press('Delete it');
+  await page.getByText('Nothing here yet').waitFor();
+  await page.goBack();
+  assert.equal(await title(), 'Knit Pip a bigger shell');
+
+  // Other screens
+  for (const [n, w, h] of [['small', 375, 600], ['tall', 412, 915], ['desktop', 1280, 800]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(250);
+    await shot(`home-${n}`);
+    const over = await page.evaluate(() => [...document.querySelectorAll('.panel, .panel button, .title')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || e.scrollWidth > e.clientWidth + 1; }).map((e) => e.className));
+    assert.deepEqual(over, [], `${n}: something is cut off`);
+  }
+  await page.setViewportSize({ width: 375, height: 600 });
+  await press('Do it again');
+  await page.waitForTimeout(950);
+  await shot('learn-small');
+  assert.deepEqual(problems, []);
+  console.log('All three lessons work.');
+} catch (e) {
+  await shot('failed');
+  console.error(e.message, problems);
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  await server.close();
+}
