@@ -22,6 +22,9 @@ const THINGS = [
   { key: 'scissors', name: 'Scissors', note: 'for the very end' },
 ];
 
+/** Swatches sway gently. The other pictures play one move and stop. */
+const LOOPS = ['ridges', 'hole', 'wide', 'edge', 'pucker'];
+
 const countLine = (l: Lesson, n: number) => `${n} of ${l.goal} ${l.goal === 1 ? l.one : l.many}`;
 
 /** Keeps the phone from going to sleep while hands are busy. */
@@ -88,6 +91,9 @@ export function App() {
   const stageRef = useSceneFit();
   const lesson = lessonById(id);
   const n = p.count[id];
+  // The closing move waits until there is one stitch left, then it is the only one that matters.
+  const last = !!lesson.ending && n === lesson.goal - 1;
+  const beat = lesson.moves.length - (lesson.ending ? 1 : 0);
 
   // Saved straight away, so closing the app right after a tap loses nothing.
   useLayoutEffect(() => P.save(p), [p]);
@@ -140,7 +146,7 @@ export function App() {
 
   useEffect(() => {
     if (!playing || screen !== 'real') return;
-    const t = setTimeout(() => show((move + 1) % lesson.moves.length), PACES[p.pace].ms);
+    const t = setTimeout(() => show(last ? move : (move + 1) % beat), PACES[p.pace].ms);
     return () => clearTimeout(t);
   }, [playing, screen, move, tick, p.pace, id]);
 
@@ -156,7 +162,7 @@ export function App() {
 
   const startReal = () => {
     go('real');
-    show(0);
+    show(last ? beat : 0);
   };
   const startLearn = () => {
     setMove(0);
@@ -202,7 +208,13 @@ export function App() {
     const next = P.addOne(p, id);
     setP(next);
     if (P.shellStage(next) > P.shellStage(p) || P.isFull(next, id)) go('grow');
-    else run(784, 1047);
+    else {
+      run(784, 1047);
+      if (lesson.ending && next.count[id] === lesson.goal - 1) {
+        setMove(beat);
+        setTick((t) => t + 1);
+      }
+    }
   };
   const afterGrow = () => {
     if (P.isFull(p, id)) {
@@ -233,6 +245,7 @@ export function App() {
   const nextLesson = LESSONS[LESSONS.findIndex((l) => l.id === id) + 1];
 
   const pip = screen === 'home' || screen === 'grow' || screen === 'yay';
+  const crown = stage >= P.CROWN_STAGE;
   const awake = !!say || screen === 'grow' || screen === 'yay';
   const all = got.length === THINGS.length;
   const started = P.isStarted(p, id) && !(P.isFull(p, id) && p.done[id]);
@@ -244,14 +257,15 @@ export function App() {
           <>
             <Strip name="home" frames={12} />
             <Strip name={`shell${Math.min(stage, 10)}`} frames={12} at={[48, 291, 252, 249]} hidden={stage >= P.TOP_STAGE} />
+            {crown && <Strip name="crown" frames={12} at={[294, 279, 96, 153]} />}
             <div class={awake ? '' : 'peek'}>
-              <Strip name="eye" frames={12} at={[294, 279, 96, 153]} />
+              <Strip name={crown ? 'crowneye' : 'eye'} frames={12} at={[294, 279, 96, 153]} />
             </div>
           </>
         )}
         {screen === 'gather' && <Strip name="gather" frames={8} />}
         {(screen === 'learn' || screen === 'real') && <Strip key={`${id}${move}-${tick}`} name={lesson.moves[move].key} frames={8} mode="once" />}
-        {screen === 'check' && <Strip key={lesson.check[pick].strip} name={lesson.check[pick].strip} frames={8} mode={id === 'knit' ? 'loop' : 'once'} />}
+        {screen === 'check' && <Strip key={lesson.check[pick].strip} name={lesson.check[pick].strip} frames={8} mode={LOOPS.includes(lesson.check[pick].strip) ? 'loop' : 'once'} />}
         {screen !== 'makes' && <Sparkles />}
         {screen === 'grow' && <Burst />}
         {pip && (
@@ -397,7 +411,11 @@ export function App() {
                     Speed: {PACES[p.pace].name}
                   </button>
                   {n > lesson.start && (
-                    <button class="small" onClick={() => (ping(392), setP(P.takeOne(p, id)))} aria-label={`Take one ${lesson.one} off the count`}>
+                    <button class="small" onClick={() => {
+                        ping(392);
+                        setP(P.takeOne(p, id));
+                        if (last) setMove(0);
+                      }} aria-label={`Take one ${lesson.one} off the count`}>
                       Undo
                     </button>
                   )}
@@ -407,7 +425,7 @@ export function App() {
                     <b>{n}</b>of {lesson.goal} {lesson.goal === 1 ? lesson.one : lesson.many}
                   </div>
                   <button class="main" onClick={made}>
-                    {lesson.doneButton}
+                    {last ? 'All done' : lesson.doneButton}
                   </button>
                 </div>
               </>
@@ -418,7 +436,7 @@ export function App() {
 
       {screen === 'grow' && (
         <>
-          <Title name="grow" text="Pip grew a little" sub={`${countLine(lesson, n)}, by your own hands.`} />
+          <Title name={id === 'off' ? 'crown' : 'grow'} text={id === 'off' ? 'Pip got a crown' : 'Pip grew a little'} sub={`${countLine(lesson, n)}, by your own hands.`} />
           <Panel>
             <Beads n={n} of={lesson.goal} label={countLine(lesson, n)} />
             <button class="main" onClick={afterGrow}>
@@ -446,7 +464,7 @@ export function App() {
 
       {screen === 'yay' && (
         <>
-          <Title name={lesson.yayTitle} text={{ slip: 'You tied a slip knot', cast: 'Twelve little stitches', knit: 'You really knitted that' }[id]} sub={lesson.yayLine} />
+          <Title name={lesson.yayTitle} text={{ slip: 'You tied a slip knot', cast: 'Twelve little stitches', knit: 'You really knitted that', off: 'You made a real thing' }[id]} sub={lesson.yayLine} />
           <Panel>
             <label class="main soft">
               {{ none: 'Keep a photo of it', saving: 'Saving…', saved: 'Saved! Add another?', failed: 'That didn’t save. Try again?' }[photo]}
@@ -456,7 +474,10 @@ export function App() {
               class="main"
               onClick={() => {
                 if (nextLesson) begin(nextLesson.id);
-                else home();
+                else {
+                  setId(P.currentLesson(p));
+                  home();
+                }
               }}
             >
               {nextLesson ? `Next: ${nextLesson.name.toLowerCase()}` : 'Back to Pip'}

@@ -12,26 +12,29 @@ export interface Progress {
 }
 
 export const KEY = 'knit-with-pip';
+/** The biggest shell. One stage above it, Pip also wears a crown. */
 export const TOP_STAGE = 11;
+export const CROWN_STAGE = 12;
 
 export const fresh = (): Progress => ({
   v: 1,
-  count: { slip: 0, cast: 1, knit: 0 },
-  done: { slip: false, cast: false, knit: false },
+  count: { slip: 0, cast: 1, knit: 0, off: 0 },
+  done: { slip: false, cast: false, knit: false, off: false },
   gathered: false,
   sound: true,
   pace: 1,
 });
 
 /**
- * How big Pip's shell is, 0 to 11. One for the slip knot, two while casting on,
- * then one for every knitted row. It never shrinks when a lesson is repeated.
+ * How far Pip has grown, 0 to 12. One for the slip knot, two while casting on,
+ * then one for every knitted row, and a crown for casting off. It never shrinks when a lesson is repeated.
  */
 export function shellStage(p: Progress): number {
   const slip = p.done.slip || p.count.slip >= 1 ? 1 : 0;
   const cast = p.done.cast ? 2 : Math.floor(p.count.cast / 6);
   const knit = p.done.knit ? 8 : p.count.knit;
-  return Math.min(TOP_STAGE, slip + cast + knit);
+  const crown = p.done.off || p.count.off >= lessonById('off').goal ? 1 : 0;
+  return slip + cast + knit + crown;
 }
 
 export function isOpen(p: Progress, id: LessonId): boolean {
@@ -39,9 +42,12 @@ export function isOpen(p: Progress, id: LessonId): boolean {
   return i === 0 || p.done[LESSONS[i - 1].id];
 }
 
-/** The lesson to put in front of the learner: the first unfinished one, or the last. */
+/**
+ * The lesson to put in front of the learner: the first unfinished one, then
+ * whichever they are repeating, then back to the slip knot for a new piece.
+ */
 export const currentLesson = (p: Progress): LessonId =>
-  (LESSONS.find((l) => !p.done[l.id]) ?? LESSONS[LESSONS.length - 1]).id;
+  (LESSONS.find((l) => !p.done[l.id]) ?? LESSONS.find((l) => isStarted(p, l.id) && !isFull(p, l.id)) ?? LESSONS[0]).id;
 
 export function addOne(p: Progress, id: LessonId): Progress {
   const goal = lessonById(id).goal;

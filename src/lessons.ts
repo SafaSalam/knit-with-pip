@@ -1,4 +1,4 @@
-export type LessonId = 'slip' | 'cast' | 'knit';
+export type LessonId = 'slip' | 'cast' | 'knit' | 'off';
 
 export interface Move {
   key: string;
@@ -20,6 +20,8 @@ export interface Lesson {
   id: LessonId;
   name: string;
   moves: Move[];
+  /** The last move only happens once, on the very last stitch. */
+  ending?: boolean;
   /** How many the learner makes with real yarn. */
   goal: number;
   /** Already there before they begin: the slip knot is the first cast-on stitch. */
@@ -99,9 +101,32 @@ export const LESSONS: Lesson[] = [
     yayTitle: 'yay',
     yayLine: 'Eight real rows, and Pip is so proud.',
   },
+  {
+    id: 'off',
+    name: 'Casting off',
+    moves: [
+      { key: 'knit', label: 'Knit', how: 'Knit until two are on the right needle.' },
+      { key: 'lift', label: 'Lift', how: 'Left needle into the first one you knitted.' },
+      { key: 'over', label: 'Over', how: 'Lift it over its neighbour and let go.' },
+      { key: 'finish', label: 'Finish', how: 'One left? Cut a long tail and pull it through.' },
+    ],
+    ending: true,
+    goal: 12,
+    start: 0,
+    one: 'stitch',
+    many: 'stitches',
+    doneButton: 'One’s off',
+    check: [
+      { label: 'Flat and neat', heading: 'It’s really finished', tip: 'A little chain runs along the top. Thread the loose ends through a few bumps to hide them.', strip: 'edge', ok: true },
+      { label: 'Puckered', heading: 'A bit too tight', tip: 'Give it a gentle stretch. Next time, knit this row looser, or use a bigger right needle.', strip: 'pucker', ok: false },
+      { label: 'Unravelling', heading: 'Catch that last loop', tip: 'Pick the loop up with your needle, then pull the cut end all the way through it.', strip: 'finish', ok: false },
+    ],
+    yayTitle: 'off_yay',
+    yayLine: 'Off the needles, and all your own work.',
+  },
 ];
 
 /** Shown in the lesson list, but not teachable yet. */
-export const LATER = ['Purl stitch', 'Ribbing', 'Stripes', 'Making it wider', 'Casting off'];
+export const LATER = ['Purl stitch', 'Ribbing', 'Stripes', 'Making it wider'];
 
 export const lessonById = (id: LessonId): Lesson => LESSONS.find((l) => l.id === id)!;

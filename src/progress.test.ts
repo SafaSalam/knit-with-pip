@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addOne, currentLesson, finish, fresh, isFull, isOpen, parse, restart, shellStage, takeOne, TOP_STAGE } from './progress';
+import { addOne, currentLesson, finish, fresh, isFull, isOpen, parse, restart, shellStage, takeOne, CROWN_STAGE, TOP_STAGE } from './progress';
 import { LESSONS, type LessonId } from './lessons';
 
 const times = (p: ReturnType<typeof fresh>, id: LessonId, n: number) => {
@@ -8,11 +8,11 @@ const times = (p: ReturnType<typeof fresh>, id: LessonId, n: number) => {
 };
 
 describe('Pip’s shell', () => {
-  it('starts as a baby shell and is biggest when all three lessons are finished', () => {
+  it('starts as a baby shell and is full size with a crown when every lesson is finished', () => {
     let p = fresh();
     expect(shellStage(p)).toBe(0);
     for (const l of LESSONS) p = finish(times(p, l.id, l.goal), l.id);
-    expect(shellStage(p)).toBe(TOP_STAGE);
+    expect(shellStage(p)).toBe(CROWN_STAGE);
   });
 
   it('grows once for the knot, at 6 and 12 stitches, and with every row', () => {
@@ -25,6 +25,13 @@ describe('Pip’s shell', () => {
       p = addOne(p, 'knit');
       expect(shellStage(p)).toBe(3 + r);
     }
+  });
+
+  it('gives the crown only for the last stitch cast off', () => {
+    let p = fresh();
+    for (const id of ['slip', 'cast', 'knit'] as const) p = finish(p, id);
+    expect(shellStage(times(p, 'off', 11))).toBe(TOP_STAGE);
+    expect(shellStage(times(p, 'off', 12))).toBe(CROWN_STAGE);
   });
 
   it('does not shrink when a finished lesson is started again', () => {
@@ -51,6 +58,13 @@ describe('lesson order', () => {
     expect(currentLesson(p)).toBe('cast');
     expect(isOpen(p, 'knit')).toBe(false);
   });
+
+  it('offers a repeat in progress, or a new slip knot, once everything is done', () => {
+    let p = fresh();
+    for (const l of LESSONS) p = finish(times(p, l.id, l.goal), l.id);
+    expect(currentLesson(p)).toBe('slip');
+    expect(currentLesson(addOne(restart(p, 'knit'), 'knit'))).toBe('knit');
+  });
 });
 
 describe('saved progress', () => {
@@ -59,12 +73,19 @@ describe('saved progress', () => {
     expect(parse(JSON.stringify(p))).toEqual(p);
   });
 
+  it('keeps progress saved before casting off existed', () => {
+    const p = parse('{"v":1,"count":{"slip":1,"cast":12,"knit":8},"done":{"slip":true,"cast":true,"knit":true},"gathered":true}');
+    expect(shellStage(p)).toBe(TOP_STAGE);
+    expect(currentLesson(p)).toBe('off');
+    expect(p.count.off).toBe(0);
+  });
+
   it('ignores damaged or impossible values', () => {
     expect(parse('{oops')).toEqual(fresh());
     expect(parse('null')).toEqual(fresh());
     expect(parse('{"v":9}')).toEqual(fresh());
     const p = parse('{"v":1,"count":{"slip":-4,"cast":900,"knit":"x"},"pace":7}');
-    expect(p.count).toEqual({ slip: 0, cast: 12, knit: 0 });
+    expect(p.count).toEqual({ slip: 0, cast: 12, knit: 0, off: 0 });
     expect(p.pace).toBe(1);
   });
 });
