@@ -5,7 +5,8 @@ from mathutils import Vector,noise
 A=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
 style,out,W,SMP=A[0],A[1],int(A[2]),int(A[3])
 random.seed(5);np.random.seed(5)
-S={ # satin, body, knit from->to, accent bow, metal, pearl, key, fill, world, exposure
+S={
+'candy':dict(sat=(.86,.42,.50),body=(.97,.80,.70),k0=(.50,.010,.045),k1=(.16,.36,.80),bow=(.50,.008,.035),metal=(1,.62,.22),pearl=(.98,.93,.90),key=(1,.95,.90),rim=(.90,.80,1),world=(.90,.82,.92),ws=.32,exp=-.25),
 'pearl':dict(sat=(.80,.36,.40),body=(.95,.70,.66),k0=(.98,.90,.86),k1=(.74,.17,.27),bow=(.66,.10,.20),metal=(.95,.62,.34),pearl=(.98,.90,.88),key=(1,.93,.88),rim=(1,.72,.78),world=(.95,.72,.74),ws=.28,exp=-.25),
 'cherry':dict(sat=(.20,.006,.022),body=(.93,.74,.66),k0=(.96,.86,.80),k1=(.42,.012,.045),bow=(.30,.006,.025),metal=(1,.66,.28),pearl=(.98,.92,.86),key=(1,.86,.72),rim=(1,.42,.40),world=(.20,.04,.06),ws=.35,exp=.3),
 'ballet':dict(sat=(.66,.54,.70),body=(.92,.84,.90),k0=(.97,.95,.97),k1=(.62,.56,.78),bow=(.90,.55,.68),metal=(.90,.88,.92),pearl=(.95,.92,.98),key=(.97,.96,1),rim=(.80,.74,1),world=(.82,.76,.88),ws=.3,exp=-.3)}[style]
@@ -35,7 +36,7 @@ pearl=mat('pearl',S['pearl'],.16,0,Coat_Weight=1,Coat_Roughness=.04,Subsurface_W
 bodym=mat('body',S['body'],.26,0,Subsurface_Weight=.55,Subsurface_Scale=.12,Coat_Weight=.7,Coat_Roughness=.1);bodym.node_tree.nodes['Principled BSDF'].inputs['Subsurface Radius'].default_value=(1,.35,.3)
 rose=mat('rose',tuple(x*.45 for x in S['k1']),.4)
 # --- knitted shell
-g=2.15;N=3.55;Rm=.74+.38*G;nu,nv=2600,220;cols=22
+g=2.15;N=3.55;Rm=.74+.38*G;nu,nv=2600,220;cols=13
 u=np.linspace(0,1,nu);th_end=math.radians(-62)
 turn=(u-1)*N;R=Rm*g**turn;ang=th_end-turn*2*math.pi*1.0  # grows clockwise
 a=.405*R
@@ -49,7 +50,7 @@ U,V=np.meshgrid(np.arange(nu),np.arange(nv),indexing='ij')
 q=(V/nv*cols)%1-.5;h=np.abs(q)*2                     # 0 centre of the V, 1 edge
 ph=(rows[U]-h*.95)%1
 strand=np.sqrt(np.clip(1-(2*ph-1)**2,0,1))**.8*np.sqrt(np.clip(1-(2*h-1)**2,0,1))**.7
-aa=a[U]*(1+.17*strand-.05)
+aa=a[U]*(1+.24*strand-.07)
 er=np.stack([np.cos(ang),0*ang,np.sin(ang)],-1)
 P=np.stack([cx,Yo,cz],-1)[U]+aa[...,None]*(np.cos(v)[V][...,None]*er[U]+np.sin(v)[V][...,None]*np.array([0,1,0]))
 C0=np.array([.35-.60*Rm/1.12,0,.27+1.13*Rm/1.12]);P=P+C0
@@ -59,7 +60,9 @@ ca=sh.data.color_attributes.new('c','FLOAT_COLOR','POINT')
 f=np.clip((u-.25)/.75,0,1)[U]
 stripe=.5+.5*np.sin(u*N*2*math.pi*1.5)[U]
 mix=np.clip(f*.75+.35*(stripe>.62)*f,0,1)[...,None]
-colr=np.array(S['k0'])*(1-mix)+np.array(S['k1'])*mix;colr=colr*(.55+.45*strand[...,None])
+BANDS=np.array([(.96,.50,.60),(.99,.93,.86),(.62,.03,.11),(.99,.74,.30),(.96,.50,.60),(.52,.38,.86),(.99,.93,.86),(.36,.66,.40),(.34,.54,.94)])
+bi=(np.floor((1-u)*N*7)).astype(int)[U];colr=BANDS[bi%9]
+colr=colr*(.32+.68*strand[...,None])
 ca.data.foreach_set('color',np.concatenate([colr,np.ones(colr.shape[:2]+(1,))],-1).reshape(-1).astype('f'))
 nt=knit.node_tree;at=nt.nodes.new('ShaderNodeVertexColor');at.layer_name='c';nt.links.new(at.outputs[0],nt.nodes['Principled BSDF'].inputs['Base Color'])
 def ball(p,r,m,seg=40):
@@ -126,6 +129,10 @@ for x in X:
             t=(y-2);z+=.22*t**2.1;y2=2+t*.62;q=.26*math.sin(x*3.1+1.3*n1*3)+.12*math.sin(x*6.7+n2*2);vs.append((x,y2+q*min(1,t*.5),z*1.0));continue
         vs.append((x,y,z))
 DR=mesh('drape',vs,grid(nx,ny),satin)
+dv=np.array(vs);w_=np.clip((dv[:,1]-1.7)/.9,0,1)[:,None];w_=w_*w_*(3-2*w_)
+dcol=np.array(S['sat'])*(1-w_)+np.array((.50,.40,.86))*w_
+da=DR.data.color_attributes.new('d','FLOAT_COLOR','POINT');da.data.foreach_set('color',np.concatenate([dcol,np.ones((len(dv),1))],-1).reshape(-1).astype('f'))
+st=satin.node_tree;sa=st.nodes.new('ShaderNodeVertexColor');sa.layer_name='d';st.links.new(sa.outputs[0],st.nodes['Principled BSDF'].inputs['Base Color'])
 # --- yarn ball + needles
 yc=np.array([-1.35,-1.35,.50]);yr=.50;ym=mat('yarn',S['k1'],.8,Sheen_Weight=.7);bump(ym,300,.4,.006);ball(yc,yr*.93,ym)
 for w in range(15):
@@ -167,7 +174,7 @@ cam.sensor_fit='HORIZONTAL';cam.lens=36*12.9/4.75;cam.dof.use_dof=True;cam.dof.f
 if False:
     co.location=(-.9,-6.6,2.9);tg=Vector((-.12,0,1.62));co.rotation_euler=(tg-co.location).to_track_quat('-Z','Y').to_euler();cam.lens=36*6.9/2.75;cam.dof.focus_distance=5.75;cam.dof.aperture_fstop=.9
 sc.render.engine='CYCLES';sc.cycles.samples=SMP;sc.cycles.use_denoising=True;sc.cycles.denoiser='OPENIMAGEDENOISE';sc.cycles.max_bounces=8;sc.cycles.use_adaptive_sampling=True
-sc.render.resolution_x=W;sc.render.resolution_y=round(W*844/390);sc.render.resolution_percentage=100
+sc.render.resolution_x=W;sc.render.resolution_y=round(W*844/390)+(W==130);sc.render.resolution_percentage=100
 sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - High Contrast';sc.view_settings.exposure=S['exp']+.35
 sc.render.image_settings.file_format='PNG';
 NF=12;TP=2*math.pi

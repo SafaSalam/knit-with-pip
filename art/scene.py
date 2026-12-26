@@ -4,7 +4,8 @@ from mathutils import Vector,noise
 A=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
 style,out,W,SMP=A[0],A[1],int(A[2]),int(A[3])
 random.seed(5);np.random.seed(5)
-S={ # satin, body, knit from->to, accent bow, metal, pearl, key, fill, world, exposure
+S={
+'candy':dict(sat=(.86,.42,.50),body=(.97,.80,.70),k0=(.50,.010,.045),k1=(.16,.36,.80),bow=(.50,.008,.035),metal=(1,.62,.22),pearl=(.98,.93,.90),key=(1,.95,.90),rim=(.90,.80,1),world=(.90,.82,.92),ws=.32,exp=-.25),
 'pearl':dict(sat=(.80,.36,.40),body=(.95,.70,.66),k0=(.98,.90,.86),k1=(.74,.17,.27),bow=(.66,.10,.20),metal=(.95,.62,.34),pearl=(.98,.90,.88),key=(1,.93,.88),rim=(1,.72,.78),world=(.95,.72,.74),ws=.28,exp=-.25),
 'cherry':dict(sat=(.20,.006,.022),body=(.93,.74,.66),k0=(.96,.86,.80),k1=(.42,.012,.045),bow=(.30,.006,.025),metal=(1,.66,.28),pearl=(.98,.92,.86),key=(1,.86,.72),rim=(1,.42,.40),world=(.20,.04,.06),ws=.35,exp=.3),
 'ballet':dict(sat=(.66,.54,.70),body=(.92,.84,.90),k0=(.97,.95,.97),k1=(.62,.56,.78),bow=(.90,.55,.68),metal=(.90,.88,.92),pearl=(.95,.92,.98),key=(.97,.96,1),rim=(.80,.74,1),world=(.82,.76,.88),ws=.3,exp=-.3)}[style]
@@ -160,6 +161,6 @@ cam.sensor_fit='HORIZONTAL';cam.lens=36*12.9/4.75;cam.dof.use_dof=True;cam.dof.f
 if len(A)>4:
     co.location=(-.9,-6.6,2.9);tg=Vector((-.12,0,1.62));co.rotation_euler=(tg-co.location).to_track_quat('-Z','Y').to_euler();cam.lens=36*6.9/2.75;cam.dof.focus_distance=5.75;cam.dof.aperture_fstop=.9
 sc.render.engine='CYCLES';sc.cycles.samples=SMP;sc.cycles.use_denoising=True;sc.cycles.denoiser='OPENIMAGEDENOISE';sc.cycles.max_bounces=8;sc.cycles.use_adaptive_sampling=True
-sc.render.resolution_x=W;sc.render.resolution_y=round(W*844/390);sc.render.resolution_percentage=100
+sc.render.resolution_x=W;sc.render.resolution_y=round(W*844/390)+(W==130);sc.render.resolution_percentage=100
 sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - High Contrast';sc.view_settings.exposure=S['exp']+.35
 sc.render.image_settings.file_format='PNG';sc.render.filepath=out;bpy.ops.render.render(write_still=True)

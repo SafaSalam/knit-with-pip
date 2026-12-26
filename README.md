@@ -46,6 +46,6 @@ Progress and photos stay in the browser on your device. Nothing is uploaded, so 
 - `src/progress.ts`: counting, saving, and how big the shell is
 - `src/app.tsx`: the screens
 - `src/art/`: the finished pixel animations
-- `art/`: Blender (`bpy`) scripts the animations came from. `scene3.py` renders Pip, `knit4.py` the yarn and needles, `comp3.py` packs frames into strips, `parts.py` draws the lettering.
+- `art/`: Blender (`bpy`) scripts the animations came from. `pip.py` renders Pip, `yarn.py` the yarn and needles, `pack.py` packs frames into strips, `lettering.py` (with `parts.py`) draws the lettering and pearls. One art pixel is 3 CSS pixels.
 
 Lettering is Bodoni Moda and Jersey 15, both under the SIL Open Font License.
