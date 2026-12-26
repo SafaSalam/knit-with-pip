@@ -2,6 +2,10 @@
 
 An app that teaches you to knit with real yarn. Pip is a snail with a very small shell, and it only grows when you tell the app you made something on your own needles.
 
+**Open it: https://safasalam.github.io/knit-with-pip/**
+
+On a phone, use your browser's "Add to Home Screen" to keep it like an app.
+
 ## Lessons
 
 1. **Slip knot**: loop, tuck, pull, snug, slide
