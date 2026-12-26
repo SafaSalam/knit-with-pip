@@ -1,0 +1,165 @@
+import bpy,math,random,sys,json
+import numpy as np
+from mathutils import Vector,noise
+A=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:]
+style,out,W,SMP=A[0],A[1],int(A[2]),int(A[3])
+random.seed(5);np.random.seed(5)
+S={ # satin, body, knit from->to, accent bow, metal, pearl, key, fill, world, exposure
+'pearl':dict(sat=(.80,.36,.40),body=(.95,.70,.66),k0=(.98,.90,.86),k1=(.74,.17,.27),bow=(.66,.10,.20),metal=(.95,.62,.34),pearl=(.98,.90,.88),key=(1,.93,.88),rim=(1,.72,.78),world=(.95,.72,.74),ws=.28,exp=-.25),
+'cherry':dict(sat=(.20,.006,.022),body=(.93,.74,.66),k0=(.96,.86,.80),k1=(.42,.012,.045),bow=(.30,.006,.025),metal=(1,.66,.28),pearl=(.98,.92,.86),key=(1,.86,.72),rim=(1,.42,.40),world=(.20,.04,.06),ws=.35,exp=.3),
+'ballet':dict(sat=(.66,.54,.70),body=(.92,.84,.90),k0=(.97,.95,.97),k1=(.62,.56,.78),bow=(.90,.55,.68),metal=(.90,.88,.92),pearl=(.95,.92,.98),key=(.97,.96,1),rim=(.80,.74,1),world=(.82,.76,.88),ws=.3,exp=-.3)}[style]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc=bpy.context.scene;col=sc.collection
+def mat(name,c,rough=.4,metal=0,**k):
+    m=bpy.data.materials.new(name);m.use_nodes=True;p=m.node_tree.nodes['Principled BSDF']
+    p.inputs['Base Color'].default_value=(*c,1);p.inputs['Roughness'].default_value=rough;p.inputs['Metallic'].default_value=metal
+    for a,v in k.items(): p.inputs[a.replace('_',' ')].default_value=v
+    return m
+def bump(m,scale,strength,dist=.01,detail=4):
+    t=m.node_tree;n=t.nodes.new('ShaderNodeTexNoise');n.inputs['Scale'].default_value=scale;n.inputs['Detail'].default_value=detail
+    b=t.nodes.new('ShaderNodeBump');b.inputs['Strength'].default_value=strength;b.inputs['Distance'].default_value=dist
+    t.links.new(n.outputs[0],b.inputs['Height']);t.links.new(b.outputs[0],t.nodes['Principled BSDF'].inputs['Normal'])
+def mesh(name,v,f,m,smooth=True):
+    me=bpy.data.meshes.new(name);me.from_pydata([tuple(x) for x in v],[],[tuple(x) for x in f]);me.update()
+    o=bpy.data.objects.new(name,me);col.objects.link(o);me.materials.append(m)
+    if smooth: me.polygons.foreach_set('use_smooth',[True]*len(me.polygons))
+    return o
+def grid(nu,nv,wrap=False):
+    i,j=np.meshgrid(np.arange(nu-1),np.arange(nv if wrap else nv-1),indexing='ij');k=(j+1)%nv
+    return np.stack([i*nv+j,(i+1)*nv+j,(i+1)*nv+k,i*nv+k],-1).reshape(-1,4).tolist()
+satin=mat('satin',S['sat'],.44 if style=='cherry' else .30,Specular_IOR_Level=.7,Sheen_Weight=.35,Sheen_Roughness=.4,Anisotropic=.5);satin.node_tree.nodes['Principled BSDF'].inputs['Sheen Tint'].default_value=(1,.9,.9,1)
+ribbon=mat('ribbon',S['bow'],.27,Specular_IOR_Level=.8,Sheen_Weight=.4,Anisotropic=.5)
+gold=mat('gold',S['metal'],.16,1)
+pearl=mat('pearl',S['pearl'],.16,0,Coat_Weight=1,Coat_Roughness=.04,Subsurface_Weight=.25,Subsurface_Scale=.03,Thin_Film_Thickness=380)
+bodym=mat('body',S['body'],.26,0,Subsurface_Weight=.55,Subsurface_Scale=.12,Coat_Weight=.7,Coat_Roughness=.1);bodym.node_tree.nodes['Principled BSDF'].inputs['Subsurface Radius'].default_value=(1,.35,.3)
+rose=mat('rose',tuple(x*.45 for x in S['k1']),.4)
+# --- knitted shell
+g=2.15;N=3.55;Rm=1.12;nu,nv=2600,220;cols=22
+u=np.linspace(0,1,nu);th_end=math.radians(-62)
+turn=(u-1)*N;R=Rm*g**turn;ang=th_end-turn*2*math.pi*1.0  # grows clockwise
+a=.405*R
+Yo=-(Rm-R)*.42
+cx=R*np.cos(ang);cz=R*np.sin(ang)
+v=np.arange(nv)/nv*2*math.pi
+# arc-length rows keep stitches square-ish
+ds=np.hypot(np.gradient(cx),np.gradient(cz));sw=2*math.pi*a/cols
+rows=np.cumsum(ds/(sw*.82))
+U,V=np.meshgrid(np.arange(nu),np.arange(nv),indexing='ij')
+q=(V/nv*cols)%1-.5;h=np.abs(q)*2                     # 0 centre of the V, 1 edge
+ph=(rows[U]-h*.95)%1
+strand=np.sqrt(np.clip(1-(2*ph-1)**2,0,1))**.8*np.sqrt(np.clip(1-(2*h-1)**2,0,1))**.7
+aa=a[U]*(1+.17*strand-.05)
+er=np.stack([np.cos(ang),0*ang,np.sin(ang)],-1)
+P=np.stack([cx,Yo,cz],-1)[U]+aa[...,None]*(np.cos(v)[V][...,None]*er[U]+np.sin(v)[V][...,None]*np.array([0,1,0]))
+C0=np.array([-.25,0,1.40]);P=P+C0
+knit=mat('knit',S['k0'],.75,Sheen_Weight=.7,Sheen_Roughness=.35);bump(knit,260,.35,.006)
+sh=mesh('shell',P.reshape(-1,3),grid(nu,nv,True),knit)
+ca=sh.data.color_attributes.new('c','FLOAT_COLOR','POINT')
+f=np.clip((u-.25)/.75,0,1)[U]
+stripe=.5+.5*np.sin(u*N*2*math.pi*1.5)[U]
+mix=np.clip(f*.75+.35*(stripe>.62)*f,0,1)[...,None]
+colr=np.array(S['k0'])*(1-mix)+np.array(S['k1'])*mix;colr=colr*(.55+.45*strand[...,None])
+ca.data.foreach_set('color',np.concatenate([colr,np.ones(colr.shape[:2]+(1,))],-1).reshape(-1).astype('f'))
+nt=knit.node_tree;at=nt.nodes.new('ShaderNodeVertexColor');at.layer_name='c';nt.links.new(at.outputs[0],nt.nodes['Principled BSDF'].inputs['Base Color'])
+def ball(p,r,m,seg=40):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r,location=p,segments=seg,ring_count=seg//2);o=bpy.context.object;o.data.materials.append(m);bpy.ops.object.shade_smooth();return o
+# pearls on the seam
+acc=0;last=-1
+for i in range(int(nu*.30),nu-60):
+    acc+=ds[i];r=.030+.026*(R[i]/Rm)
+    if acc>2.15*r:
+        acc=0;p=np.array([cx[i],Yo[i],cz[i]])+C0+a[i]*1.06*(-.70*er[i]+np.array([0,-.74,0]))
+        ball(p,r,pearl,24)
+ball(C0+np.array([0,Yo[0]-.06,0]),.085,pearl)
+# --- body
+mb=bpy.data.metaballs.new('b');mb.resolution=.035;mb.render_resolution=.035;mb.threshold=.1;bo=bpy.data.objects.new('b',mb);col.objects.link(bo)
+key=[(-2.35,.02,.10),(-1.7,.10,.20),(-.9,.18,.32),(0,.24,.40),(.75,.30,.44),(1.25,.46,.42),(1.52,.82,.36),(1.62,1.22,.33),(1.72,1.58,.36),(1.80,1.74,.38)]
+for k in range(len(key)-1):
+    for s in np.linspace(0,1,9)[:-1]:
+        x,z,r=[key[k][j]*(1-s)+key[k+1][j]*s for j in range(3)]
+        e=mb.elements.new();e.co=(x,-.02-.10*max(0,x-1),z);e.radius=r*1.28
+bpy.context.view_layer.update()
+dg=bpy.context.evaluated_depsgraph_get();me=bpy.data.meshes.new_from_object(bo.evaluated_get(dg));bpy.data.objects.remove(bo)
+body=bpy.data.objects.new('body',me);col.objects.link(body);me.materials.clear();me.materials.append(bodym);me.polygons.foreach_set('use_smooth',[True]*len(me.polygons))
+sm=body.modifiers.new('s','SMOOTH');sm.factor=.6;sm.iterations=10
+def tube(pts,r,m,cyc=False,rad=None,kind='NURBS'):
+    c=bpy.data.curves.new('t','CURVE');c.dimensions='3D';c.bevel_depth=r;c.bevel_resolution=6;c.resolution_u=8
+    s=c.splines.new(kind);s.points.add(len(pts)-1)
+    for i,p in enumerate(pts): s.points[i].co=(*p,1);s.points[i].radius=rad[i] if rad else 1
+    s.use_cyclic_u=cyc;s.use_endpoint_u=True;s.order_u=4;c.use_fill_caps=True
+    o=bpy.data.objects.new('t',c);col.objects.link(o);c.materials.append(m);return o
+for (x0,x1,z1,y1) in [(1.70,1.56,2.52,-.22),(1.90,2.12,2.46,-.05)]:
+    tube([(x0,-.12,1.80),(x0+.0,-.14,2.02),((x0+x1)/2,(y1-.14)/2,2.25),(x1,y1,z1)],.062,bodym,rad=[1.5,1.05,.8,.72]);ball((x1,y1,z1+.07),.115,pearl)
+# --- satin bow
+def strip(path,wid,up=(0,0,1),cre=0,nw=26):
+    path=np.array(path);n=len(path);vv=[]
+    for i,p in enumerate(path):
+        for j in range(nw):
+            w=j/(nw-1)-.5;s=i/(n-1)
+            t=path[min(i+1,n-1)]-path[max(i-1,0)];nrm=np.cross(t,np.array(up));nrm/=np.linalg.norm(nrm)+1e-9
+            vv.append(p+np.array(up)*w*wid[i]+nrm*cre*math.sin(w*17+1)*(wid[0]/wid[i])*.9)
+    o=mesh('rib',vv,grid(n,nw),ribbon);so=o.modifiers.new('so','SOLIDIFY');so.thickness=.008;ss=o.modifiers.new('ss','SUBSURF');ss.levels=ss.render_levels=1;return o
+B=np.array([1.50,-.56,1.12])
+for sg in (-1,1):
+    s=np.linspace(0,1,60);L=.62
+    p=np.stack([B[0]+sg*L*np.sin(math.pi*s)**.85,B[1]-.21*np.sin(2*math.pi*s),B[2]+.16*np.sin(math.pi*s)],-1)
+    strip(p,.12+.44*np.sin(math.pi*s)**.9,cre=.016)
+    s=np.linspace(0,1,50);p=np.stack([B[0]+sg*(.05+.40*s+.05*np.sin(s*7)),B[1]-.02-.07*np.sin(s*6),B[2]-.05-.92*s],-1)
+    d=np.array([1,0,.42*sg]);strip(p,.10+.24*s**.7,up=tuple(d/np.linalg.norm(d)),cre=.012)
+k=ball(B+np.array([0,-.05,0]),.115,ribbon);k.scale=(.85,.7,1.15)
+tube([(1.36+.36*math.cos(t)*1.0+.22,-.12+.40*math.sin(t),1.10+.04*math.cos(t)) for t in np.linspace(0,2*math.pi,24)[:-1]],.055,ribbon,True)
+# --- drape
+nx,ny=460,620;X=np.linspace(-5.5,5.5,nx);Yv=np.linspace(-9.5,8.6,ny);vs=[]
+for x in X:
+    for y in Yv:
+        n1=noise.noise(Vector((x*.33,y*.33,1.7)));n2=noise.noise(Vector((x*.8,y*.8,5.1)))
+        p=x*.75+y*1.05+2.1*n1
+        f=(.5+.5*math.sin(p*2.5))**2.2*.34+(.5+.5*math.sin(p*5.3+3*n2+x))**2*.10
+        flat=1-math.exp(-((x+.1)**2/4.2+(y)**2/.9));z=(f-.10)*(.12+.88*flat)
+        if y>2:
+            t=(y-2);z+=.22*t**2.1;y2=2+t*.62;q=.26*math.sin(x*3.1+1.3*n1*3)+.12*math.sin(x*6.7+n2*2);vs.append((x,y2+q*min(1,t*.5),z*1.0));continue
+        vs.append((x,y,z))
+mesh('drape',vs,grid(nx,ny),satin)
+# --- yarn ball + needles
+yc=np.array([-1.35,-1.35,.50]);yr=.50;ym=mat('yarn',S['k1'],.8,Sheen_Weight=.7);bump(ym,300,.4,.006);ball(yc,yr*.93,ym)
+for w in range(15):
+    ax=Vector(np.random.normal(size=3)).normalized();e1=ax.orthogonal().normalized();e2=ax.cross(e1)
+    for kk in range(7):
+        o=(kk-3)*.052;rr=math.sqrt(max(.01,yr*yr-o*o))*(1+.03*(w/15))
+        tube([Vector(yc)+ax*o+(e1*math.cos(t)+e2*math.sin(t))*rr for t in np.linspace(0,2*math.pi,20)[:-1]],.027,ym,True)
+for a0,b0 in [((-2.0,-1.65,1.62),(-.75,-1.15,.02)),((-.95,-1.5,1.70),(-1.62,-1.15,.0))]:
+    tube([a0,tuple((np.array(a0)+np.array(b0))/2),b0],.03,gold,kind='POLY');ball(a0,.085,gold)
+tail=[(-1.0,-1.6,.12),(-.5,-1.9,.10),(.1,-1.7,.13),(.6,-2.05,.10),(1.2,-1.8,.13),(1.7,-2.2,.1),(2.4,-2.0,.12)];tube(tail,.027,ym)
+# --- scattered pearls sit on the drape
+bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();dr=bpy.data.objects['drape']
+def onto(x,y):
+    ok,l,_,_=dr.ray_cast(Vector((x,y,5)),Vector((0,0,-1)));return l.z if ok else 0
+for _ in range(34):
+    x=random.uniform(-1.9,2.2);y=random.uniform(-3.3,-1.5);r=random.choice([.045,.06,.06,.08,.11])
+    if math.hypot(x-yc[0],y-yc[1])<.75: continue
+    ball((x,y,onto(x,y)+r*.85),r,pearl,32)
+for i in range(40):
+    t=i/39;x=.35+1.75*t;y=-1.15-.32*math.sin(t*5);ball((x,y,onto(x,y)+.05),.052,pearl,24)
+# --- lashes: gentle closed eye on the cheek
+ok,l,nn,_=body.ray_cast(Vector((1.80,-4,1.70)),Vector((0,1,0)))
+if ok:
+    def onb(x,z):
+        o,q,_,_=body.ray_cast(Vector((x,-4,z)),Vector((0,1,0)));return (x,(q.y if o else l.y)-.004,z)
+    tube([onb(1.84+.10*math.cos(t),1.70+.075*math.sin(t)) for t in np.linspace(math.pi*1.05,math.pi*1.95,9)],.010,rose)
+    for t in (1.2,1.5,1.8):
+        c_,s_=math.cos(t*math.pi),math.sin(t*math.pi);tube([onb(1.84+.10*c_,1.70+.075*s_),onb(1.84+.13*c_,1.70+.11*s_),onb(1.84+.165*c_,1.70+.135*s_)],.007,rose)
+# --- light + camera
+def area(loc,size,e,c,tgt=(0,0,1)):
+    d=bpy.data.lights.new('a','AREA');d.size=size;d.energy=e;d.color=c;o=bpy.data.objects.new('a',d);o.location=loc;o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler();col.objects.link(o)
+E=1 if style!='cherry' else 1.15
+area((-3.5,-4,5.5),2.2,430*E,S['key']);area((4,1.6,3.6),1.6,330*E,S['rim']);area((3,-6,2.5),3.5,90*E,S['key']);area((-1,1.2,6),1.2,140*E,S['key'])
+w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(*S['world'],1);w.node_tree.nodes['Background'].inputs[1].default_value=S['ws']
+cam=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',cam);col.objects.link(co);sc.camera=co
+co.location=(.25,-12.5,4.1);tg=Vector((.02,0,1.42));co.rotation_euler=(tg-co.location).to_track_quat('-Z','Y').to_euler()
+cam.sensor_fit='HORIZONTAL';cam.lens=36*12.9/4.75;cam.dof.use_dof=True;cam.dof.focus_distance=12.4;cam.dof.aperture_fstop=.55
+if len(A)>4:
+    co.location=(-.9,-6.6,2.9);tg=Vector((-.12,0,1.62));co.rotation_euler=(tg-co.location).to_track_quat('-Z','Y').to_euler();cam.lens=36*6.9/2.75;cam.dof.focus_distance=5.75;cam.dof.aperture_fstop=.9
+sc.render.engine='CYCLES';sc.cycles.samples=SMP;sc.cycles.use_denoising=True;sc.cycles.denoiser='OPENIMAGEDENOISE';sc.cycles.max_bounces=8;sc.cycles.use_adaptive_sampling=True
+sc.render.resolution_x=W;sc.render.resolution_y=round(W*844/390);sc.render.resolution_percentage=100
+sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - High Contrast';sc.view_settings.exposure=S['exp']+.35
+sc.render.image_settings.file_format='PNG';sc.render.filepath=out;bpy.ops.render.render(write_still=True)
