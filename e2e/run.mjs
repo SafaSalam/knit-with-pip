@@ -1,4 +1,4 @@
-// Walks through all three lessons in a real browser, the way a learner would.
+// Walks through all four lessons in a real browser, the way a learner would.
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -126,7 +126,46 @@ try {
   assert.equal(await title(), 'You really knitted that');
   await page.waitForTimeout(700);
   await shot('done');
-  await press('Back to Pip', true).catch(() => page.locator('.panel .main').last().click());
+
+  // Casting off: the beat skips the closing move until one stitch is left
+  await press('Next: casting off');
+  for (let r = 0; r < 3; r++) for (const m of ['Knit', 'Lift', 'Over', 'Finish']) await press(m, true);
+  await page.waitForTimeout(950);
+  await shot('off-finish');
+  await press('Lift', true);
+  await page.waitForTimeout(950);
+  await shot('off-lift');
+  await press('Now for real');
+  const seen = new Set();
+  for (let i = 0; i < 18; i++) {
+    seen.add(await title());
+    await page.waitForTimeout(400);
+  }
+  assert.deepEqual([...seen].sort(), ['Knit', 'Lift', 'Over']);
+  for (let i = 1; i <= 11; i++) await press('One’s off');
+  assert.equal(await title(), 'Finish');
+  await page.waitForTimeout(2300);
+  assert.equal(await title(), 'Finish');
+  await shot('off-last');
+  await page.reload();
+  await press('Keep going');
+  assert.equal(await title(), 'Finish');
+  await press('All done');
+  assert.equal(await title(), 'Pip got a crown');
+  await page.waitForTimeout(800);
+  assert.equal(await page.locator('.scene img[src*="crown-"]').count(), 1);
+  await shot('crown');
+  await press('Check mine');
+  await page.waitForTimeout(300);
+  await shot('check-off');
+  await press('Puckered');
+  await shot('check-off2');
+  await press('Fixed it');
+  assert.equal(await title(), 'You made a real thing');
+  await page.waitForTimeout(500);
+  await shot('done-off');
+  await page.locator('.panel .main').last().click();
+  assert.equal(await page.locator('.lesson-name').innerText(), 'Slip knot');
 
   // The phone's back button returns home
   await press('Things you made');
@@ -152,7 +191,7 @@ try {
   await page.waitForTimeout(950);
   await shot('learn-small');
   assert.deepEqual(problems, []);
-  console.log('All three lessons work.');
+  console.log('All four lessons work.');
 } catch (e) {
   await shot('failed');
   console.error(e.message, problems);
