@@ -21,6 +21,7 @@ img { image-rendering: pixelated; }
 h1:focus { outline: none; }
 
 .stage { position: relative; height: 100vh; height: 100dvh; max-width: 520px; margin: 0 auto; overflow: hidden; background: var(--satin); }
+.stage.on-makes { background: #cdc0ee; }
 .scene { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform-origin: 0 0; transform: var(--fit); }
 .scene.hits { pointer-events: none; }
 .strip { position: absolute; overflow: hidden; }
@@ -33,7 +34,7 @@ h1:focus { outline: none; }
 
 .title { position: absolute; inset: calc(max(12px, env(safe-area-inset-top)) + 36px) 16px auto; text-align: center; pointer-events: none; }
 .title h1 { margin: 0; }
-.title img { display: block; margin: 0 auto; width: 350px; max-width: 100%; }
+.title img { display: block; margin: 0 auto; width: 354px; max-width: 100%; }
 .title p { margin: 0; text-wrap: balance; }
 
 .panel { position: absolute; left: 20px; right: 20px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 10px); padding: 18px 22px; clip-path: var(--notch); background: rgb(255 238 237 / 0.88); }
