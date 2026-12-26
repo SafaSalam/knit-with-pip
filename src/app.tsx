@@ -1,0 +1,471 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { LATER, LESSONS, lessonById, type Lesson, type LessonId } from './lessons';
+import * as P from './progress';
+import { fanfare, moveNote, ping, run, setSound } from './sound';
+import { addPhoto } from './photos';
+import { Makes } from './makes';
+import { Beads, Burst, Choices, Icon, Panel, Pearl, PearlRain, Sparkles, Strip, Title } from './ui';
+
+type Screen = 'home' | 'gather' | 'learn' | 'real' | 'grow' | 'check' | 'yay' | 'makes';
+
+const PACES = [
+  { name: 'steady', ms: 1300 },
+  { name: 'slow', ms: 2000 },
+  { name: 'snail', ms: 3000 },
+];
+
+const SAYINGS = ['Boop received!', 'I’m going as fast as I can', 'Slow is a speed', 'Is that yarn for me?', 'My pearls are real, by the way', 'One more row? Please?'];
+
+const THINGS = [
+  { key: 'yarn', name: 'Chunky yarn', note: 'any colour you love' },
+  { key: 'needles', name: '5 mm needles', note: 'wood is nice' },
+  { key: 'scissors', name: 'Scissors', note: 'for the very end' },
+];
+
+const countLine = (l: Lesson, n: number) => `${n} of ${l.goal} ${l.goal === 1 ? l.one : l.many}`;
+
+/** Keeps the phone from going to sleep while hands are busy. */
+function useAwake(on: boolean) {
+  useEffect(() => {
+    if (!on || !('wakeLock' in navigator)) return;
+    let lock: WakeLockSentinel | undefined;
+    let over = false;
+    const ask = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const got = await navigator.wakeLock.request('screen');
+        if (over) void got.release();
+        else lock = got;
+      } catch {
+        // Low battery mode can refuse. Knitting still works.
+      }
+    };
+    void ask();
+    document.addEventListener('visibilitychange', ask);
+    return () => {
+      over = true;
+      document.removeEventListener('visibilitychange', ask);
+      void lock?.release();
+    };
+  }, [on]);
+}
+
+/** Fits the 390 by 844 scenes to any screen, keeping Pip clear of the bottom panel. */
+function useSceneFit() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    const fit = () => {
+      const { clientWidth: w, clientHeight: h } = el;
+      const s = Math.max(w / 390, h / 844);
+      el.style.setProperty('--fit', `translate(${(w - 390 * s) / 2}px, ${(h - 844 * s) * 0.62}px) scale(${s})`);
+    };
+    fit();
+    const o = new ResizeObserver(fit);
+    o.observe(el);
+    return () => o.disconnect();
+  }, []);
+  return ref;
+}
+
+export function App() {
+  const [p, setP] = useState(P.load);
+  const [screen, setScreen] = useState<Screen>('home');
+  const [id, setId] = useState<LessonId>(() => P.currentLesson(P.load()));
+  const [move, setMove] = useState(0);
+  const [tick, setTick] = useState(0);
+  const [tries, setTries] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [got, setGot] = useState<string[]>([]);
+  const [open, setOpen] = useState(false);
+  const [say, setSay] = useState('');
+  const [pick, setPick] = useState(0);
+  const [stage, setStage] = useState(() => P.shellStage(P.load()));
+  const [photo, setPhoto] = useState<'none' | 'saving' | 'saved' | 'failed'>('none');
+  const boops = useRef(0);
+  const lastMove = useRef(-1);
+  const sayTimer = useRef(0);
+  const stageRef = useSceneFit();
+  const lesson = lessonById(id);
+  const n = p.count[id];
+
+  // Saved straight away, so closing the app right after a tap loses nothing.
+  useLayoutEffect(() => P.save(p), [p]);
+  useEffect(() => setSound(p.sound), [p.sound]);
+  useAwake(screen === 'real');
+
+  const go = useCallback((to: Screen) => {
+    setScreen((from) => {
+      // One step of browser history, so the phone's back button goes home instead of leaving.
+      if (from === 'home' && to !== 'home') history.pushState({ pip: 1 }, '');
+      return to;
+    });
+    setOpen(false);
+    setSay('');
+    setPlaying(to === 'real');
+    setPhoto('none');
+  }, []);
+
+  useEffect(() => {
+    const back = () => go('home');
+    addEventListener('popstate', back);
+    return () => removeEventListener('popstate', back);
+  }, [go]);
+
+  const home = () => {
+    ping(659);
+    if (history.state?.pip) history.back();
+    else go('home');
+  };
+
+  // Leaving home settles Pip at the right size, even if the growing moment was skipped.
+  useEffect(() => {
+    if (screen !== 'grow') setStage(P.shellStage(p));
+  }, [screen, p]);
+
+  useEffect(() => {
+    if (screen !== 'grow') return;
+    const t = setTimeout(() => {
+      setStage(P.shellStage(p));
+      run(523, 659, 784, 1047);
+    }, 650);
+    return () => clearTimeout(t);
+  }, [screen]);
+
+  const show = (i: number) => {
+    setMove(i);
+    setTick((t) => t + 1);
+    moveNote(i);
+  };
+
+  useEffect(() => {
+    if (!playing || screen !== 'real') return;
+    const t = setTimeout(() => show((move + 1) % lesson.moves.length), PACES[p.pace].ms);
+    return () => clearTimeout(t);
+  }, [playing, screen, move, tick, p.pace, id]);
+
+  const speak = (text: string) => {
+    clearTimeout(sayTimer.current);
+    setSay(text);
+    sayTimer.current = window.setTimeout(() => setSay(''), 2800);
+  };
+  const boop = () => {
+    run(880, 1175);
+    speak(SAYINGS[boops.current++ % SAYINGS.length]);
+  };
+
+  const startReal = () => {
+    go('real');
+    show(0);
+  };
+  const startLearn = () => {
+    setMove(0);
+    setTick((t) => t + 1);
+    setTries(0);
+    lastMove.current = 0;
+    go('learn');
+  };
+  const begin = (which: LessonId) => {
+    run(523, 784);
+    setId(which);
+    let next = p;
+    if (P.isFull(p, which)) {
+      if (!p.done[which]) {
+        // They made them all, then closed the app before the check.
+        setPick(0);
+        return go('check');
+      }
+      next = P.restart(p, which);
+      setP(next);
+    }
+    if (!next.gathered) return go('gather');
+    if (P.isStarted(next, which)) {
+      setMove(0);
+      return startReal();
+    }
+    startLearn();
+  };
+
+  const tapMove = (i: number) => {
+    show(i);
+    if (screen !== 'learn') return;
+    if (i === lesson.moves.length - 1 && lastMove.current === i - 1) {
+      setTries((t) => {
+        if (t === 2) setTimeout(() => run(784, 988, 1175, 1568), 350);
+        return Math.min(3, t + 1);
+      });
+    }
+    lastMove.current = i;
+  };
+
+  const made = () => {
+    const next = P.addOne(p, id);
+    setP(next);
+    if (P.shellStage(next) > P.shellStage(p) || P.isFull(next, id)) go('grow');
+    else run(784, 1047);
+  };
+  const afterGrow = () => {
+    if (P.isFull(p, id)) {
+      setPick(0);
+      run(659, 784);
+      go('check');
+    } else startReal();
+  };
+  const celebrate = () => {
+    setP(P.finish(p, id));
+    fanfare();
+    go('yay');
+  };
+  const keepPhoto = async (e: Event) => {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    setPhoto('saving');
+    try {
+      await addPhoto(file, lesson.name);
+      setPhoto('saved');
+      run(1047, 1319);
+    } catch {
+      setPhoto('failed');
+    }
+  };
+  const nextLesson = LESSONS[LESSONS.findIndex((l) => l.id === id) + 1];
+
+  const pip = screen === 'home' || screen === 'grow' || screen === 'yay';
+  const awake = !!say || screen === 'grow' || screen === 'yay';
+  const all = got.length === THINGS.length;
+  const started = P.isStarted(p, id) && !(P.isFull(p, id) && p.done[id]);
+
+  return (
+    <main class="stage" ref={stageRef}>
+      <div class="scene">
+        {pip && (
+          <>
+            <Strip name="home" frames={12} />
+            <Strip name={`shell${Math.min(stage, 10)}`} frames={12} at={[48, 292, 252, 244]} hidden={stage >= P.TOP_STAGE} />
+            <div class={awake ? '' : 'peek'}>
+              <Strip name="eye" frames={12} at={[294, 280, 96, 150]} />
+            </div>
+          </>
+        )}
+        {screen === 'gather' && <Strip name="gather" frames={8} />}
+        {(screen === 'learn' || screen === 'real') && <Strip key={`${id}${move}-${tick}`} name={lesson.moves[move].key} frames={8} mode="once" />}
+        {screen === 'check' && <Strip key={lesson.check[pick].strip} name={lesson.check[pick].strip} frames={8} mode={id === 'knit' ? 'loop' : 'once'} />}
+        {screen !== 'makes' && <Sparkles />}
+        {screen === 'grow' && <Burst />}
+        {pip && (
+          <button class="boop" onClick={boop} aria-label="Boop Pip">
+            <span />
+          </button>
+        )}
+      </div>
+      {screen === 'yay' && <PearlRain />}
+
+      {screen === 'home' ? (
+        <button class="icon left" onClick={() => (ping(784), go('makes'))} aria-label="Things you made">
+          <Icon name="photos" />
+        </button>
+      ) : (
+        <button class="icon left" onClick={home} aria-label="Back to Pip">
+          <Icon name="back" />
+        </button>
+      )}
+      <button class="icon right" onClick={() => setP({ ...p, sound: !p.sound })} aria-label={p.sound ? 'Turn sound off' : 'Turn sound on'}>
+        <Icon name={p.sound ? 'sound' : 'mute'} />
+      </button>
+
+      {pip && (
+        <div class={`bubble${say ? ' show' : ''}`} role="status">
+          {say}
+        </div>
+      )}
+
+      {screen === 'home' && (
+        <>
+          <Title name="home" text="Knit Pip a bigger shell" sub="It only grows when you knit in real life." />
+          <Panel>
+            <div class="row">
+              <button class="lesson-name" aria-expanded={open} onClick={() => (ping(988), setOpen(!open))}>
+                {lesson.name}
+                <span class={open ? 'flip' : ''}>
+                  <Icon name="up" />
+                </span>
+              </button>
+              <span>{countLine(lesson, n)}</span>
+            </div>
+            {open && (
+              <div class="lessons">
+                {LESSONS.map((l) => (
+                  <button
+                    key={l.id}
+                    onClick={() => {
+                      if (P.isOpen(p, l.id)) {
+                        ping(988);
+                        setId(l.id);
+                        setOpen(false);
+                      } else {
+                        ping(330);
+                        speak('One lesson at a time');
+                      }
+                    }}
+                  >
+                    <Pearl full={p.done[l.id]} />
+                    {l.name}
+                  </button>
+                ))}
+                {LATER.map((t) => (
+                  <span key={t}>
+                    <Pearl full={false} />
+                    <span>
+                      {t}
+                      <small>coming later</small>
+                    </span>
+                  </span>
+                ))}
+              </div>
+            )}
+            {!open && <Beads n={n} of={lesson.goal} label={countLine(lesson, n)} />}
+            <button class="main" onClick={() => begin(id)}>
+              {started ? 'Keep going' : p.done[id] ? 'Do it again' : 'Let’s go'}
+            </button>
+          </Panel>
+        </>
+      )}
+
+      {screen === 'gather' && (
+        <>
+          <Title name="gather" text="Find these for real" sub="Tap each one once it’s in your hands." />
+          <div class="scene hits">
+            {THINGS.map((t) => {
+              const on = got.includes(t.key);
+              return (
+                <button
+                  key={t.key}
+                  class={`thing ${t.key}${on ? ' on' : ''}`}
+                  aria-pressed={on}
+                  onClick={() => {
+                    on ? ping(440) : run(784, 1047);
+                    setGot(on ? got.filter((k) => k !== t.key) : [...got, t.key]);
+                  }}
+                >
+                  <span>
+                    <b>{t.name}</b>
+                    {on ? 'got it' : t.note}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div class="panel bare">
+            <button
+              class={all ? 'main' : 'main soft'}
+              onClick={() => {
+                if (!all) return ping(330);
+                run(523, 659, 784);
+                setP({ ...p, gathered: true });
+                startLearn();
+              }}
+            >
+              {all ? 'Show me how' : 'Still looking'}
+            </button>
+          </div>
+        </>
+      )}
+
+      {(screen === 'learn' || screen === 'real') && (
+        <>
+          <Title word name={`w_${lesson.moves[move].key}`} text={lesson.moves[move].label} sub={lesson.moves[move].how} />
+          <Panel>
+            <Choices label="The moves" items={lesson.moves.map((m) => m.label)} value={move} pick={tapMove} />
+            {screen === 'learn' ? (
+              <div class="row gap">
+                <div class="tally">
+                  <b>{tries}</b>of 3 tries
+                </div>
+                <button class="main" onClick={startReal}>
+                  {tries >= 3 ? 'Now for real' : 'Skip, I know this'}
+                </button>
+              </div>
+            ) : (
+              <>
+                <div class="row gap">
+                  <button class="small" onClick={() => setPlaying(!playing)}>
+                    {playing ? 'Pause' : 'Play'}
+                  </button>
+                  <button class="small" onClick={() => (ping(880), setP({ ...p, pace: (p.pace + 1) % 3 }))}>
+                    Speed: {PACES[p.pace].name}
+                  </button>
+                  {n > lesson.start && (
+                    <button class="small" onClick={() => (ping(392), setP(P.takeOne(p, id)))} aria-label={`Take one ${lesson.one} off the count`}>
+                      Undo
+                    </button>
+                  )}
+                </div>
+                <div class="row gap">
+                  <div class="tally">
+                    <b>{n}</b>of {lesson.goal} {lesson.goal === 1 ? lesson.one : lesson.many}
+                  </div>
+                  <button class="main" onClick={made}>
+                    {lesson.doneButton}
+                  </button>
+                </div>
+              </>
+            )}
+          </Panel>
+        </>
+      )}
+
+      {screen === 'grow' && (
+        <>
+          <Title name="grow" text="Pip grew a little" sub={`${countLine(lesson, n)}, by your own hands.`} />
+          <Panel>
+            <Beads n={n} of={lesson.goal} label={countLine(lesson, n)} />
+            <button class="main" onClick={afterGrow}>
+              {P.isFull(p, id) ? 'Check mine' : `On to ${lesson.one} ${n + 1}`}
+            </button>
+          </Panel>
+        </>
+      )}
+
+      {screen === 'check' && (
+        <>
+          <Title name="check" text="Hold yours up to this" sub="Which one sounds most like it?" />
+          <Panel>
+            <Choices label="What yours looks like" items={lesson.check.map((c) => c.label)} value={pick} pick={(i) => (ping([784, 587, 659][i]), setPick(i))} />
+            <div class="tip" aria-live="polite">
+              <b>{lesson.check[pick].heading}</b>
+              {lesson.check[pick].tip}
+            </div>
+            <button class="main" onClick={celebrate}>
+              {lesson.check[pick].ok ? 'Mine’s like that' : 'Fixed it'}
+            </button>
+          </Panel>
+        </>
+      )}
+
+      {screen === 'yay' && (
+        <>
+          <Title name={lesson.yayTitle} text={{ slip: 'You tied a slip knot', cast: 'Twelve little stitches', knit: 'You really knitted that' }[id]} sub={lesson.yayLine} />
+          <Panel>
+            <label class="main soft">
+              {{ none: 'Keep a photo of it', saving: 'Saving…', saved: 'Saved! Add another?', failed: 'That didn’t save. Try again?' }[photo]}
+              <input type="file" accept="image/*" onChange={keepPhoto} />
+            </label>
+            <button
+              class="main"
+              onClick={() => {
+                if (nextLesson) begin(nextLesson.id);
+                else home();
+              }}
+            >
+              {nextLesson ? `Next: ${nextLesson.name.toLowerCase()}` : 'Back to Pip'}
+            </button>
+          </Panel>
+        </>
+      )}
+
+      {screen === 'makes' && <Makes />}
+    </main>
+  );
+}
