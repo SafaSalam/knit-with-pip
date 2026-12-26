@@ -4,7 +4,7 @@ import { art } from './art';
 
 /** A row of animation frames shown one at a time, in scene coordinates (390 by 844). */
 export function Strip(p: { name: string; frames: number; at?: [number, number, number, number]; mode?: 'loop' | 'once'; hidden?: boolean }) {
-  const [x, y, w, h] = p.at ?? [0, 0, 390, 844];
+  const [x, y, w, h] = p.at ?? [0, 0, 390, 846];
   return (
     <div class="strip" style={{ left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, opacity: p.hidden ? 0 : 1 }}>
       <img src={art[p.name]} alt="" class={`${p.mode ?? 'loop'}${p.frames}`} style={{ width: `${w * p.frames}px`, height: `${h}px` }} />
@@ -12,15 +12,22 @@ export function Strip(p: { name: string; frames: number; at?: [number, number, n
   );
 }
 
-export const Pearl = ({ full, big }: { full: boolean; big?: boolean }) => (
-  <img class="pearl" src={art[big ? 'pearl' : full ? 'bead' : 'ring']} width={big ? 34 : 22} height={big ? 34 : 22} alt="" />
+/** `colour` picks one of the six shell colours, repeating. Without it the pearl is cream. */
+export const Pearl = ({ full, big, colour }: { full: boolean; big?: boolean; colour?: number }) => (
+  <img
+    class="pearl"
+    src={art[big ? 'pearl' : !full ? 'ring' : colour === undefined ? 'bead' : `bead${colour % 6}`]}
+    width={big ? 36 : 24}
+    height={big ? 36 : 24}
+    alt=""
+  />
 );
 
 export function Beads({ n, of, label }: { n: number; of: number; label: string }) {
   return (
     <div class={`beads${of > 8 ? ' many' : ''}`} role="img" aria-label={label}>
       {Array.from({ length: of }, (_, i) => (
-        <Pearl key={i} full={i < n} />
+        <Pearl key={i} full={i < n} colour={i} />
       ))}
     </div>
   );
@@ -103,11 +110,11 @@ export const PearlRain = () => (
   <div class="rain" aria-hidden="true">
     {Array.from({ length: 16 }, (_, i) => (
       <img
-        src={art[i % 3 ? 'bead' : 'pearl']}
+        src={art[i % 3 ? `bead${i % 6}` : 'pearl']}
         alt=""
         style={{
           left: `${((i * 17 + 3) % 95)}%`,
-          width: i % 3 ? '22px' : '34px',
+          width: i % 3 ? '24px' : '36px',
           animationDelay: `${-((i * 0.61) % 5)}s`,
           animationDuration: `${3.6 + (i % 4) * 0.7}s`,
         }}

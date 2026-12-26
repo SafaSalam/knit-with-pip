@@ -238,14 +238,14 @@ export function App() {
   const started = P.isStarted(p, id) && !(P.isFull(p, id) && p.done[id]);
 
   return (
-    <main class="stage" ref={stageRef}>
+    <main class={`stage on-${screen}`} ref={stageRef}>
       <div class="scene">
         {pip && (
           <>
             <Strip name="home" frames={12} />
-            <Strip name={`shell${Math.min(stage, 10)}`} frames={12} at={[48, 292, 252, 244]} hidden={stage >= P.TOP_STAGE} />
+            <Strip name={`shell${Math.min(stage, 10)}`} frames={12} at={[48, 291, 252, 249]} hidden={stage >= P.TOP_STAGE} />
             <div class={awake ? '' : 'peek'}>
-              <Strip name="eye" frames={12} at={[294, 280, 96, 150]} />
+              <Strip name="eye" frames={12} at={[294, 279, 96, 153]} />
             </div>
           </>
         )}
@@ -296,7 +296,7 @@ export function App() {
             </div>
             {open && (
               <div class="lessons">
-                {LESSONS.map((l) => (
+                {LESSONS.map((l, i) => (
                   <button
                     key={l.id}
                     onClick={() => {
@@ -310,7 +310,7 @@ export function App() {
                       }
                     }}
                   >
-                    <Pearl full={p.done[l.id]} />
+                    <Pearl full={p.done[l.id]} colour={i} />
                     {l.name}
                   </button>
                 ))}
