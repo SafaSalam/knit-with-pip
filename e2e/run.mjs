@@ -29,6 +29,14 @@ const shot = (n) => page.screenshot({ path: `e2e/shots/${n}.png` });
 const shell = () => page.locator('.scene img[src*="shell"]').getAttribute('src').then((s) => +s.match(/shell(\d+)/)[1]);
 
 try {
+  // One picture fails the first few times, as a busy server might
+  const flaky = await ctx.newPage();
+  let fails = 0;
+  await flaky.route(/ring-/, (r) => (fails++ < 2 ? r.fulfill({ status: 503 }) : r.continue()));
+  await flaky.goto(url);
+  await flaky.waitForFunction(() => document.querySelector('.panel .pearl')?.naturalWidth > 0);
+  await flaky.close();
+
   await page.goto(url);
   await page.waitForTimeout(800);
   await shot('home');
