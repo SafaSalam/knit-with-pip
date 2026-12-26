@@ -1,0 +1,107 @@
+export type LessonId = 'slip' | 'cast' | 'knit';
+
+export interface Move {
+  key: string;
+  /** Label under the pearl. */
+  label: string;
+  how: string;
+}
+
+export interface CheckOption {
+  label: string;
+  heading: string;
+  tip: string;
+  /** Which animation strip to show beside the learner's own knitting. */
+  strip: string;
+  ok: boolean;
+}
+
+export interface Lesson {
+  id: LessonId;
+  name: string;
+  moves: Move[];
+  /** How many the learner makes with real yarn. */
+  goal: number;
+  /** Already there before they begin: the slip knot is the first cast-on stitch. */
+  start: number;
+  one: string;
+  many: string;
+  doneButton: string;
+  check: CheckOption[];
+  yayTitle: string;
+  yayLine: string;
+}
+
+export const LESSONS: Lesson[] = [
+  {
+    id: 'slip',
+    name: 'Slip knot',
+    moves: [
+      { key: 'loop', label: 'Loop', how: 'Make a loop, ball yarn on top.' },
+      { key: 'tuck', label: 'Tuck', how: 'Tuck the ball yarn behind the loop.' },
+      { key: 'pull', label: 'Pull', how: 'Pull that yarn up through the loop.' },
+      { key: 'snug', label: 'Snug', how: 'Hold the new loop and tug both ends.' },
+      { key: 'slide', label: 'Slide', how: 'Slide the needle in and snug it up.' },
+    ],
+    goal: 1,
+    start: 0,
+    one: 'knot',
+    many: 'knots',
+    doneButton: 'I tied one',
+    check: [
+      { label: 'It slides', heading: 'Perfect, that’s the one', tip: 'Tug the ball yarn and the loop shrinks. That’s how you know it’s a slip knot.', strip: 'slide', ok: true },
+      { label: 'It’s stuck', heading: 'That’s a regular knot', tip: 'The whole end went through. Undo it, and pull just a bend of yarn through the loop.', strip: 'pull', ok: false },
+      { label: 'It fell apart', heading: 'The yarn missed the loop', tip: 'Tuck the ball yarn behind the loop first, then pull it up through the middle.', strip: 'tuck', ok: false },
+    ],
+    yayTitle: 'slip_yay',
+    yayLine: 'Every bit of knitting starts with this.',
+  },
+  {
+    id: 'cast',
+    name: 'Casting on',
+    moves: [
+      { key: 'twist', label: 'Twist', how: 'Twist the ball yarn into a loop.' },
+      { key: 'slip', label: 'Slip', how: 'Slip the loop over the needle tip.' },
+      { key: 'hug', label: 'Snug', how: 'Pull gently until it hugs the needle.' },
+    ],
+    goal: 12,
+    start: 1,
+    one: 'stitch',
+    many: 'stitches',
+    doneButton: 'I made one',
+    check: [
+      { label: 'All snug', heading: 'Lovely and even', tip: 'Twelve loops that slide along the needle. The slip knot counts as the first one.', strip: 'hug', ok: true },
+      { label: 'Too tight', heading: 'Let them breathe', tip: 'If they won’t slide, you’ll struggle to knit them. Take them off and pull less.', strip: 'slip', ok: false },
+      { label: 'It unwinds', heading: 'That loop needs a twist', tip: 'The yarn has to cross itself. Twist the loop once before you slip it on.', strip: 'twist', ok: false },
+    ],
+    yayTitle: 'cast_yay',
+    yayLine: 'Your needle is full and ready to knit.',
+  },
+  {
+    id: 'knit',
+    name: 'Knit stitch',
+    moves: [
+      { key: 'in', label: 'In', how: 'Needle in, front to back.' },
+      { key: 'around', label: 'Around', how: 'Wrap the yarn once around the back.' },
+      { key: 'through', label: 'Through', how: 'Pull the new loop towards you.' },
+      { key: 'off', label: 'Off', how: 'Let the old stitch slide away.' },
+    ],
+    goal: 8,
+    start: 0,
+    one: 'row',
+    many: 'rows',
+    doneButton: 'I finished a row',
+    check: [
+      { label: 'Bumpy ridges', heading: 'Perfect, that’s the look', tip: 'Knitting every row makes bumpy ridges. Wobbly edges are normal too.', strip: 'ridges', ok: true },
+      { label: 'It has a hole', heading: 'An extra loop snuck in', tip: 'Count your stitches. One too many? Knit two together once. The hole can stay.', strip: 'hole', ok: false },
+      { label: 'It got wider', heading: 'A few extra stitches', tip: 'Knit two together for each extra one. Starting a row, keep the yarn down, not over the needle.', strip: 'wide', ok: false },
+    ],
+    yayTitle: 'yay',
+    yayLine: 'Eight real rows, and Pip is so proud.',
+  },
+];
+
+/** Shown in the lesson list, but not teachable yet. */
+export const LATER = ['Purl stitch', 'Ribbing', 'Stripes', 'Making it wider', 'Casting off'];
+
+export const lessonById = (id: LessonId): Lesson => LESSONS.find((l) => l.id === id)!;
