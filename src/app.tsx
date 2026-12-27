@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { LATER, LESSONS, lessonById, type Lesson, type LessonId } from './lessons';
+import { LATER, LESSONS, lessonById, rowMoves, type Lesson, type LessonId } from './lessons';
 import * as P from './progress';
 import { fanfare, moveNote, ping, run, setSound } from './sound';
 import { addPhoto } from './photos';
 import { Makes } from './makes';
 import { Beads, Burst, Choices, Icon, Panel, Pearl, PearlRain, Sparkles, Strip, Title } from './ui';
 
-type Screen = 'home' | 'gather' | 'learn' | 'real' | 'grow' | 'check' | 'yay' | 'makes';
+type Screen = 'home' | 'gather' | 'fresh' | 'learn' | 'real' | 'grow' | 'check' | 'yay' | 'makes';
 
 const PACES = [
   { name: 'steady', ms: 1300 },
@@ -23,7 +23,13 @@ const THINGS = [
 ];
 
 /** Swatches sway gently. The other pictures play one move and stop. */
-const LOOPS = ['ridges', 'hole', 'wide', 'edge', 'pucker'];
+const LOOPS = ['ridges', 'hole', 'wide', 'edge', 'pucker', 'smooth', 'bump'];
+
+/** Pip's shell is full size by these lessons, so they get something else. */
+const GIFTS: Partial<Record<LessonId, { name: string; text: string }>> = {
+  off: { name: 'crown', text: 'Pip got a crown' },
+  purl: { name: 'friend', text: 'Pip made a friend' },
+};
 
 const countLine = (l: Lesson, n: number) => `${n} of ${l.goal} ${l.goal === 1 ? l.one : l.many}`;
 
@@ -93,7 +99,9 @@ export function App() {
   const n = p.count[id];
   // The closing move waits until there is one stitch left, then it is the only one that matters.
   const last = !!lesson.ending && n === lesson.goal - 1;
-  const beat = lesson.moves.length - (lesson.ending ? 1 : 0);
+  const row = rowMoves(lesson, n + 1);
+  const moves = screen === 'real' ? row.moves : lesson.moves;
+  const beat = moves.length - (lesson.ending ? 1 : 0);
 
   // Saved straight away, so closing the app right after a tap loses nothing.
   useLayoutEffect(() => P.save(p), [p]);
@@ -164,6 +172,12 @@ export function App() {
     go('real');
     show(last ? beat : 0);
   };
+  /** From practice to real yarn, by way of filling the needle if it's empty. */
+  const nowForReal = () => {
+    if (!lesson.freshNeedle || P.isStarted(p, id)) return startReal();
+    run(523, 659);
+    go('fresh');
+  };
   const startLearn = () => {
     setMove(0);
     setTick((t) => t + 1);
@@ -204,24 +218,32 @@ export function App() {
     lastMove.current = i;
   };
 
+  const toCheck = () => {
+    setPick(0);
+    run(659, 784);
+    go('check');
+  };
   const made = () => {
     const next = P.addOne(p, id);
     setP(next);
-    if (P.shellStage(next) > P.shellStage(p) || P.isFull(next, id)) go('grow');
+    if (P.shellStage(next) > P.shellStage(p)) go('grow');
+    else if (P.isFull(next, id)) toCheck(); // a repeat, so there is nothing new for Pip
     else {
       run(784, 1047);
       if (lesson.ending && next.count[id] === lesson.goal - 1) {
         setMove(beat);
         setTick((t) => t + 1);
       }
+      if (lesson.turnsWith) {
+        // A new kind of row, so begin again from its first move.
+        setMove(0);
+        setTick((t) => t + 1);
+      }
     }
   };
   const afterGrow = () => {
-    if (P.isFull(p, id)) {
-      setPick(0);
-      run(659, 784);
-      go('check');
-    } else startReal();
+    if (P.isFull(p, id)) toCheck();
+    else startReal();
   };
   const celebrate = () => {
     setP(P.finish(p, id));
@@ -242,7 +264,8 @@ export function App() {
       setPhoto('failed');
     }
   };
-  const nextLesson = LESSONS[LESSONS.findIndex((l) => l.id === id) + 1];
+  const nextId = P.nextLesson(p, id);
+  const next = nextId && lessonById(nextId);
 
   const pip = screen === 'home' || screen === 'grow' || screen === 'yay';
   const crown = stage >= P.CROWN_STAGE;
@@ -257,6 +280,7 @@ export function App() {
           <>
             <Strip name="home" frames={12} />
             <Strip name={`shell${Math.min(stage, 10)}`} frames={12} at={[48, 291, 252, 249]} hidden={stage >= P.TOP_STAGE} />
+            {stage >= P.FRIEND_STAGE && <Strip name="friend" frames={12} at={[108, 432, 282, 204]} />}
             {crown && <Strip name="crown" frames={12} at={[294, 279, 96, 153]} />}
             <div class={awake ? '' : 'peek'}>
               <Strip name={crown ? 'crowneye' : 'eye'} frames={12} at={[294, 279, 96, 153]} />
@@ -264,7 +288,8 @@ export function App() {
           </>
         )}
         {screen === 'gather' && <Strip name="gather" frames={8} />}
-        {(screen === 'learn' || screen === 'real') && <Strip key={`${id}${move}-${tick}`} name={lesson.moves[move].key} frames={8} mode="once" />}
+        {screen === 'fresh' && <Strip name="hug" frames={8} mode="once" />}
+        {(screen === 'learn' || screen === 'real') && <Strip key={`${id}${move}-${tick}`} name={moves[move].key} frames={8} mode="once" />}
         {screen === 'check' && <Strip key={lesson.check[pick].strip} name={lesson.check[pick].strip} frames={8} mode={LOOPS.includes(lesson.check[pick].strip) ? 'loop' : 'once'} />}
         {screen !== 'makes' && <Sparkles />}
         {screen === 'grow' && <Burst />}
@@ -387,17 +412,46 @@ export function App() {
         </>
       )}
 
+      {screen === 'fresh' && (
+        <>
+          <Title name="fresh" text="Fill your needle" sub="This one starts a brand new piece." />
+          <Panel>
+            <div class="tip">
+              <b>Cast on 12 stitches</b>
+              Tie a slip knot, then add 11 more loops, like last time. Pip will wait.
+            </div>
+            <button
+              class="main soft"
+              onClick={() => {
+                setId('cast');
+                begin('cast');
+              }}
+            >
+              Remind me how
+            </button>
+            <button class="main" onClick={startReal}>
+              They’re on
+            </button>
+          </Panel>
+        </>
+      )}
+
       {(screen === 'learn' || screen === 'real') && (
         <>
-          <Title word name={`w_${lesson.moves[move].key}`} text={lesson.moves[move].label} sub={lesson.moves[move].how} />
+          <Title word name={`w_${moves[move].word ?? moves[move].key}`} text={moves[move].label} sub={moves[move].how} />
           <Panel>
-            <Choices label="The moves" items={lesson.moves.map((m) => m.label)} value={move} pick={tapMove} />
+            {screen === 'real' && lesson.turnsWith && (
+              <p class="turn" aria-live="polite">
+                Row {n + 1}: {row.name === 'knit' ? 'knit this one' : 'purl this one'}
+              </p>
+            )}
+            <Choices label="The moves" items={moves.map((m) => m.label)} value={move} pick={tapMove} />
             {screen === 'learn' ? (
               <div class="row gap">
                 <div class="tally">
                   <b>{tries}</b>of 3 tries
                 </div>
-                <button class="main" onClick={startReal}>
+                <button class="main" onClick={nowForReal}>
                   {tries >= 3 ? 'Now for real' : 'Skip, I know this'}
                 </button>
               </div>
@@ -414,7 +468,7 @@ export function App() {
                     <button class="small" onClick={() => {
                         ping(392);
                         setP(P.takeOne(p, id));
-                        if (last) setMove(0);
+                        if (last || lesson.turnsWith) setMove(0);
                       }} aria-label={`Take one ${lesson.one} off the count`}>
                       Undo
                     </button>
@@ -436,7 +490,7 @@ export function App() {
 
       {screen === 'grow' && (
         <>
-          <Title name={id === 'off' ? 'crown' : 'grow'} text={id === 'off' ? 'Pip got a crown' : 'Pip grew a little'} sub={`${countLine(lesson, n)}, by your own hands.`} />
+          <Title {...(GIFTS[id] ?? { name: 'grow', text: 'Pip grew a little' })} sub={`${countLine(lesson, n)}, by your own hands.`} />
           <Panel>
             <Beads n={n} of={lesson.goal} label={countLine(lesson, n)} />
             <button class="main" onClick={afterGrow}>
@@ -464,7 +518,7 @@ export function App() {
 
       {screen === 'yay' && (
         <>
-          <Title name={lesson.yayTitle} text={{ slip: 'You tied a slip knot', cast: 'Twelve little stitches', knit: 'You really knitted that', off: 'You made a real thing' }[id]} sub={lesson.yayLine} />
+          <Title name={lesson.yayTitle} text={{ slip: 'You tied a slip knot', cast: 'Twelve little stitches', knit: 'You really knitted that', off: 'You made a real thing', purl: 'Smooth as satin' }[id]} sub={lesson.yayLine} />
           <Panel>
             <label class="main soft">
               {{ none: 'Keep a photo of it', saving: 'Saving…', saved: 'Saved! Add another?', failed: 'That didn’t save. Try again?' }[photo]}
@@ -473,14 +527,14 @@ export function App() {
             <button
               class="main"
               onClick={() => {
-                if (nextLesson) begin(nextLesson.id);
+                if (next) begin(next.id);
                 else {
                   setId(P.currentLesson(p));
                   home();
                 }
               }}
             >
-              {nextLesson ? `Next: ${nextLesson.name.toLowerCase()}` : 'Back to Pip'}
+              {next ? `Next: ${next.name.toLowerCase()}` : 'Back to Pip'}
             </button>
           </Panel>
         </>

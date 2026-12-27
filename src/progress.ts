@@ -12,29 +12,32 @@ export interface Progress {
 }
 
 export const KEY = 'knit-with-pip';
-/** The biggest shell. One stage above it, Pip also wears a crown. */
+/** The biggest shell. Above it, Pip gets a crown, then a friend. */
 export const TOP_STAGE = 11;
 export const CROWN_STAGE = 12;
+export const FRIEND_STAGE = 13;
 
 export const fresh = (): Progress => ({
   v: 1,
-  count: { slip: 0, cast: 1, knit: 0, off: 0 },
-  done: { slip: false, cast: false, knit: false, off: false },
+  count: { slip: 0, cast: 1, knit: 0, off: 0, purl: 0 },
+  done: { slip: false, cast: false, knit: false, off: false, purl: false },
   gathered: false,
   sound: true,
   pace: 1,
 });
 
 /**
- * How far Pip has grown, 0 to 12. One for the slip knot, two while casting on,
- * then one for every knitted row, and a crown for casting off. It never shrinks when a lesson is repeated.
+ * How far Pip has grown, 0 to 13. One for the slip knot, two while casting on,
+ * then one for every knitted row, a crown for casting
+ * off and a friend for purling. It never shrinks when a lesson is repeated.
  */
 export function shellStage(p: Progress): number {
   const slip = p.done.slip || p.count.slip >= 1 ? 1 : 0;
   const cast = p.done.cast ? 2 : Math.floor(p.count.cast / 6);
   const knit = p.done.knit ? 8 : p.count.knit;
   const crown = p.done.off || p.count.off >= lessonById('off').goal ? 1 : 0;
-  return slip + cast + knit + crown;
+  const friend = p.done.purl || p.count.purl >= lessonById('purl').goal ? 1 : 0;
+  return slip + cast + knit + crown + friend;
 }
 
 export function isOpen(p: Progress, id: LessonId): boolean {
@@ -61,6 +64,17 @@ export function takeOne(p: Progress, id: LessonId): Progress {
 export const isFull = (p: Progress, id: LessonId) => p.count[id] >= lessonById(id).goal;
 
 export const isStarted = (p: Progress, id: LessonId) => p.count[id] > lessonById(id).start;
+
+/** What to offer after a lesson. A new needleful goes to whichever lesson is waiting for one. */
+export function nextLesson(p: Progress, id: LessonId): LessonId | undefined {
+  const l = lessonById(id);
+  if (l.then) return l.then;
+  const waiting = LESSONS.find((x) => !p.done[x.id]);
+  if (id === 'cast' && waiting?.freshNeedle) return waiting.id;
+  const next = LESSONS[LESSONS.indexOf(l) + 1];
+  // Casting off empties the needles, so a finished learner starts something new instead.
+  return next && !(next.freshNeedle && p.done[next.id]) ? next.id : undefined;
+}
 
 export const finish = (p: Progress, id: LessonId): Progress => ({ ...p, done: { ...p.done, [id]: true } });
 

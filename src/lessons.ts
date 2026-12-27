@@ -1,7 +1,10 @@
-export type LessonId = 'slip' | 'cast' | 'knit' | 'off';
+export type LessonId = 'slip' | 'cast' | 'knit' | 'off' | 'purl';
 
 export interface Move {
+  /** Name of the animation. */
   key: string;
+  /** Name of the lettering, when it differs from the animation. */
+  word?: string;
   /** Label under the pearl. */
   label: string;
   how: string;
@@ -24,6 +27,12 @@ export interface Lesson {
   ending?: boolean;
   /** How many the learner makes with real yarn. */
   goal: number;
+  /** Rows take turns between this lesson and its own moves, starting with this one. */
+  turnsWith?: LessonId;
+  /** Needs a needle full of new stitches first. */
+  freshNeedle?: boolean;
+  /** Lesson to offer after this one, when it isn't simply the next in the list. */
+  then?: LessonId;
   /** Already there before they begin: the slip knot is the first cast-on stitch. */
   start: number;
   one: string;
@@ -124,9 +133,40 @@ export const LESSONS: Lesson[] = [
     yayTitle: 'off_yay',
     yayLine: 'Off the needles, and all your own work.',
   },
+  {
+    id: 'purl',
+    name: 'Purl stitch',
+    moves: [
+      { key: 'purl_in', word: 'in', label: 'In', how: 'Yarn in front. Needle in, right to left.' },
+      { key: 'purl_around', word: 'around', label: 'Around', how: 'Wrap the yarn over the top and back under.' },
+      { key: 'purl_back', word: 'back', label: 'Back', how: 'Push the new loop away, out the back.' },
+      { key: 'purl_off', word: 'off', label: 'Off', how: 'Let the old stitch slide away.' },
+    ],
+    turnsWith: 'knit',
+    freshNeedle: true,
+    then: 'off',
+    goal: 8,
+    start: 0,
+    one: 'row',
+    many: 'rows',
+    doneButton: 'I finished a row',
+    check: [
+      { label: 'Smooth Vs', heading: 'Perfect, smooth as satin', tip: 'Little Vs on the front, bumps on the back. The edges love to curl, and that’s normal.', strip: 'smooth', ok: true },
+      { label: 'Bumpy line', heading: 'Two rows matched', tip: 'Check the side facing you before each row. See Vs? Knit. See bumps? Purl.', strip: 'bump', ok: false },
+      { label: 'Extra loops', heading: 'The yarn was behind', tip: 'Bring it to the front before every purl, or it hops over the needle and adds a loop.', strip: 'purl_in', ok: false },
+    ],
+    yayTitle: 'purl_yay',
+    yayLine: 'Knit and purl. That’s all knitting is.',
+  },
 ];
 
+/** The moves for the row they are on. `row` counts from 1. */
+export function rowMoves(l: Lesson, row: number): { name: string; moves: Move[] } {
+  const other = l.turnsWith && row % 2 === 1 ? LESSONS.find((x) => x.id === l.turnsWith) : undefined;
+  return { name: (other ?? l).id, moves: (other ?? l).moves };
+}
+
 /** Shown in the lesson list, but not teachable yet. */
-export const LATER = ['Purl stitch', 'Ribbing', 'Stripes', 'Making it wider'];
+export const LATER = ['Ribbing', 'Stripes', 'Making it wider'];
 
 export const lessonById = (id: LessonId): Lesson => LESSONS.find((l) => l.id === id)!;

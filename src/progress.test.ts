@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addOne, currentLesson, finish, fresh, isFull, isOpen, parse, restart, shellStage, takeOne, CROWN_STAGE, TOP_STAGE } from './progress';
-import { LESSONS, type LessonId } from './lessons';
+import { addOne, currentLesson, finish, fresh, isFull, isOpen, parse, restart, shellStage, takeOne, CROWN_STAGE, FRIEND_STAGE, nextLesson, TOP_STAGE } from './progress';
+import { lessonById, LESSONS, rowMoves, type LessonId } from './lessons';
 
 const times = (p: ReturnType<typeof fresh>, id: LessonId, n: number) => {
   for (let i = 0; i < n; i++) p = addOne(p, id);
@@ -8,11 +8,11 @@ const times = (p: ReturnType<typeof fresh>, id: LessonId, n: number) => {
 };
 
 describe('Pip’s shell', () => {
-  it('starts as a baby shell and is full size with a crown when every lesson is finished', () => {
+  it('starts as a baby shell and is full size with a crown and a friend when every lesson is finished', () => {
     let p = fresh();
     expect(shellStage(p)).toBe(0);
     for (const l of LESSONS) p = finish(times(p, l.id, l.goal), l.id);
-    expect(shellStage(p)).toBe(CROWN_STAGE);
+    expect(shellStage(p)).toBe(FRIEND_STAGE);
   });
 
   it('grows once for the knot, at 6 and 12 stitches, and with every row', () => {
@@ -67,6 +67,32 @@ describe('lesson order', () => {
   });
 });
 
+describe('what comes next', () => {
+  const upTo = (...ids: LessonId[]) => ids.reduce((p, id) => finish(times(p, id, lessonById(id).goal), id), fresh());
+
+  it('goes in order the first time', () => {
+    expect(nextLesson(upTo('slip'), 'slip')).toBe('cast');
+    expect(nextLesson(upTo('slip', 'cast'), 'cast')).toBe('knit');
+    expect(nextLesson(upTo('slip', 'cast', 'knit', 'off'), 'off')).toBe('purl');
+  });
+
+  it('goes from new cast on stitches to purling, then casts that piece off', () => {
+    const p = upTo('slip', 'cast', 'knit', 'off');
+    expect(nextLesson(p, 'cast')).toBe('purl');
+    expect(nextLesson(finish(p, 'purl'), 'purl')).toBe('off');
+    expect(nextLesson(finish(p, 'purl'), 'off')).toBeUndefined();
+    expect(nextLesson(finish(p, 'purl'), 'cast')).toBe('knit');
+  });
+});
+
+describe('knit and purl rows', () => {
+  it('take turns, starting with knit', () => {
+    const purl = lessonById('purl');
+    expect([1, 2, 3, 8].map((r) => rowMoves(purl, r).name)).toEqual(['knit', 'purl', 'knit', 'purl']);
+    expect(rowMoves(lessonById('knit'), 2).name).toBe('knit');
+  });
+});
+
 describe('saved progress', () => {
   it('survives a round trip', () => {
     const p = { ...finish(times(fresh(), 'slip', 1), 'slip'), gathered: true, pace: 2, sound: false };
@@ -85,7 +111,7 @@ describe('saved progress', () => {
     expect(parse('null')).toEqual(fresh());
     expect(parse('{"v":9}')).toEqual(fresh());
     const p = parse('{"v":1,"count":{"slip":-4,"cast":900,"knit":"x"},"pace":7}');
-    expect(p.count).toEqual({ slip: 0, cast: 12, knit: 0, off: 0 });
+    expect(p.count).toEqual({ slip: 0, cast: 12, knit: 0, off: 0, purl: 0 });
     expect(p.pace).toBe(1);
   });
 });
