@@ -1,4 +1,4 @@
-// Walks through all four lessons in a real browser, the way a learner would.
+// Walks through all five lessons in a real browser, the way a learner would.
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
@@ -164,6 +164,59 @@ try {
   assert.equal(await title(), 'You made a real thing');
   await page.waitForTimeout(500);
   await shot('done-off');
+
+  // Purling: needs a new needleful, then knit and purl rows take turns
+  await press('Next: purl stitch');
+  for (let r = 0; r < 3; r++) for (const m of ['In', 'Around', 'Back', 'Off']) await press(m, true);
+  await press('Around', true);
+  await page.waitForTimeout(950);
+  await shot('purl-around');
+  await press('Now for real');
+  assert.equal(await title(), 'Fill your needle');
+  await page.waitForTimeout(950);
+  await shot('purl-fresh');
+  await press('Remind me how');
+  assert.equal(await title(), 'Twist');
+  await press('Skip, I know this');
+  // Pip already grew for these, so a repeat goes straight to the check
+  for (let i = 2; i <= 12; i++) await press('I made one');
+  await press('Mine’s like that');
+  await press('Next: purl stitch');
+  await press('Skip, I know this');
+  await press('They’re on');
+  for (let r = 1; r <= 8; r++) {
+    const kind = r % 2 ? 'knit' : 'purl';
+    await page.getByText(`Row ${r}: ${kind} this one`).waitFor();
+    assert.equal(await page.getByRole('button', { name: r % 2 ? 'Through' : 'Back', exact: true }).count(), 1);
+    if (r === 2) {
+      await page.waitForTimeout(950);
+      await shot('purl-row');
+    }
+    if (r === 4) {
+      await page.reload();
+      await press('Keep going');
+      await page.getByText('Row 4: purl this one').waitFor();
+    }
+    await press('I finished a row');
+  }
+  assert.equal(await title(), 'Pip made a friend');
+  await page.waitForTimeout(900);
+  assert.equal(await page.locator('.scene img[src*="friend-"]').count(), 1);
+  await shot('friend');
+  await press('Check mine');
+  await shot('check-purl');
+  await press('Bumpy line');
+  await page.waitForTimeout(200);
+  await shot('check-purl2');
+  await press('Fixed it');
+  assert.equal(await title(), 'Smooth as satin');
+
+  // That piece is cast off too, then a new one begins
+  await press('Next: casting off');
+  await press('Skip, I know this');
+  for (let i = 1; i <= 11; i++) await press('One’s off');
+  await press('All done');
+  await press('Mine’s like that');
   await page.locator('.panel .main').last().click();
   assert.equal(await page.locator('.lesson-name').innerText(), 'Slip knot');
 
@@ -191,7 +244,7 @@ try {
   await page.waitForTimeout(950);
   await shot('learn-small');
   assert.deepEqual(problems, []);
-  console.log('All four lessons work.');
+  console.log('All five lessons work.');
 } catch (e) {
   await shot('failed');
   console.error(e.message, problems);
