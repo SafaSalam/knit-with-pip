@@ -12,8 +12,9 @@ On a phone, use your browser's "Add to Home Screen" to keep it like an app.
 2. **Casting on**: 12 stitches with the thumb-loop method
 3. **Knit stitch**: in, around, through, off, for 8 rows
 4. **Casting off**: knit, lift, over, finish, until the needles are empty and Pip gets a crown
+5. **Purl stitch**: in, around, back, off. Eight rows that take turns between knit and purl, for smooth fabric
 
-Purl, ribbing, stripes and making it wider show in the list as "coming later".
+Ribbing, stripes and making it wider show in the list as "coming later".
 
 You need chunky yarn, 5 mm needles and scissors.
 
