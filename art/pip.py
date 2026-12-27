@@ -211,6 +211,13 @@ if os.environ.get('CROWN'):
     for o in pts:
         me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));me.transform(o.matrix_world);co=np.empty(len(me.vertices)*3,'f');me.vertices.foreach_get('co',co)
         n=bpy.data.objects.new('cr',me);col.objects.link(n);bpy.data.objects.remove(o);pip.append((n,co.reshape(-1,3),'crown'))
+if os.environ.get('FRIEND'):
+    lil=ribbon.copy();lil.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.30,.16,.78,1)
+    SC=.40
+    for n,c0,m in list(pip):
+        if m in('crown','rose'): continue
+        q=bpy.data.objects.new('fr',n.data);col.objects.link(q);q.scale=(SC,)*3;q.location=tuple(map(float,os.environ["FRIEND"].split(",")))
+        if m=='ribbon': q.material_slots[0].link='OBJECT';q.material_slots[0].material=lil
 rose_=[n for n,c,m in pip if m=='rose']
 dc=np.empty(len(DR.data.vertices)*3,'f');DR.data.vertices.foreach_get('co',dc);dc=dc.reshape(-1,3)
 def setco(n,c): n.data.vertices.foreach_set('co',c.astype('f').ravel());n.data.update()

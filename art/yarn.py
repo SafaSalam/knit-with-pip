@@ -30,8 +30,8 @@ def satinfloor(back):
             n1=noise.noise(Vector((x*.3,z*.22,2.7)));p=x*1.5+z*.55+2.4*n1
             v.append((x,back-((.5+.5*math.sin(p*1.7))**2*.75+.18*math.sin(p*4+2*n1)),z))
     mesh('d',v,grid(nx,nz),satin)
-n=7
-if what=='stitch':
+n=7;SM=-1 if what=='smoothb' else 1
+if what in('stitch','purl'):
     satinfloor(3.0);rows=9
     for j in range(rows): row(n,-H*1.0*(rows-j)-.50,1 if j%2 else -1,x0=-P*n)
     xs=-P*.5   # first stitch centre (rightmost)
@@ -44,7 +44,7 @@ if what=='stitch':
     cam_t=(-.38,0,-.42);dist=11;width=2.75
 if what in('slip','cast','off'):
     satinfloor(3.0);cam_t=(-.38,0,-.42);dist=11;width=2.75
-elif what in('ridges','hole','wide','edge','pucker'):
+elif what in('ridges','hole','wide','edge','pucker','smooth','bump','smoothb'):
     satinfloor(1.25);rows=11;n=7
     def warp(p):
         x,y,z=p
@@ -54,7 +54,7 @@ elif what in('ridges','hole','wide','edge','pucker'):
             q=min(1,max(0,(z+.9)/2.5));q=q*q*(3-2*q);return (x*(1-.36*q),y-.16*q*math.sin(x*7),z+.13*q*math.sin(x*5.2+.6))
         if what=='wide': return (x*(1.05+.24*(z)),y,z)
         return (x+.02*math.sin(z*5),y,z)
-    for j in range(rows): row(n,(j-(rows-1)/2)*H,1 if j%2 else -1,warp,x0=-P*n/2)
+    for j in range(rows): row(n,(j-(rows-1)/2)*H,SM*(-1 if what=='bump' and j in(5,6) else 1) if what in('smooth','bump','smoothb') else 1 if j%2 else -1,warp,x0=-P*n/2)
     if what in('edge','pucker'):
         zt=(rows-1)/2*H+.74
         for i in range(n):
@@ -215,6 +215,37 @@ elif what=='off':
             ti=rs([(B_+.1,.14,-.75),(B_+.2,.22,-.62),(B_+.24,.2,-.48),(B_+.18,.1,-.40),(B_+.08,0,-.40),(B_-.16,0,-.42),(B_-.55,-.06,-.55),(B_-.95,-.1,-1.0)],80)
             m=int(34+46*cl(t/.6));o.append(T(mixp(op,ti,g)[:max(4,m)]))
         return o
+    for f in FR:
+        o=frame(f);shot(f)
+        for q_ in o:bpy.data.objects.remove(q_)
+elif what=='purl':
+    R_=NR+YR;nrm=lambda d:np.array(d,float)/np.linalg.norm(d);V=lambda *p:np.array(p,float)
+    d1=nrm([-.80,-.16,.46]);a1=V(xs+.02,-.27,-.12);tip1=a1+d1*1.0;c=a1+d1*.52;pr=np.array([d1[2],0,-d1[0]])
+    B0=(xs+.30,.12,-.80)
+    Yin=[B0,(xs+.42,-.18,-.92),(xs+.72,-.55,-1.15),(xs+1.1,-.7,-1.6),(xs+1.6,-.7,-2.4),(xs+2.2,-.7,-4.5)]
+    Yar=[B0,(xs+.42,-.2,-.86),(xs+.50,-.62,-.42),(xs+.22,-.62,.12),c+pr*R_*.8+V(0,-R_*.75,0),c+pr*R_*1.08,c+V(0,R_*1.02,0)+pr*.05,c-pr*R_*.95+V(0,R_*.35,0),c-pr*R_*.75+V(.02,-R_*.85,0),(xs+.02,-.78,-.10),(xs+.6,-.95,-.32),(xs+1.6,-.9,-.75),(xs+3.4,-.7,-1.5)]
+    d3=nrm([-.70,.62,.42]);a3=V(xs+.02,-.02,-.36);tip3=a3+d3*1.0;c3=a3+d3*.50;p3=np.array([d3[2],0,-d3[0]]);p3=p3/np.linalg.norm(p3)
+    Yth=[B0,(xs+.40,-.2,-.80),(xs+.26,-.36,-.56),(xs+.14,-.24,-.34),c3+p3*R_*.8+V(0,-R_*.6,0),c3+p3*R_*1.08,c3+V(0,R_*1.02,0),c3-p3*R_*.95+V(0,R_*.3,0),c3-p3*R_*.8+V(0,-R_*.7,0),(xs-.03,-.30,-.54),(xs+.35,-.66,-.62),(xs+1.4,-.85,-.95),(xs+3.4,-.7,-1.7)]
+    rx=xs+.42;tip4=V(rx-.42,0,.16);d4=nrm([-8.42,0,2.36]);r=NR+YR*.95;cz=.16-.42*2.36/8.42;cx=rx
+    Yof=[(cx-.24,.2,-.70),(cx-.14,.05,-.62),(cx-.13,r*.95,cz-.24),(cx-.12,r*1.12,cz),(cx-.06,r*.72,cz+r*.85),(cx,0,cz+r*1.15),(cx+.06,-r*.72,cz+r*.85),(cx+.12,-r*1.12,cz-.02),(cx+.13,-r*.95,cz-.24),(cx+.16,-.12,-.62),(cx+.42,-.45,-.72),(cx+1.2,-.8,-1.0),(cx+3.0,-.7,-1.7)]
+    w_=.17;rl=NR+YR*.95
+    L0=[(xs+w_*1.7,.10,-.80),(xs+w_*1.05,-.02,-.64),(xs+w_,-rl*.95,-.24),(xs+w_*.85,-rl*1.12,-.02),(xs+w_*.45,-rl*.72,rl*.85),(xs,0,rl*1.15),(xs-w_*.45,rl*.72,rl*.85),(xs-w_*.85,rl*1.12,-.02),(xs-w_,rl*.95,-.24),(xs-w_*1.05,.02,-.64),(xs-w_*1.7,.10,-.80)]
+    LI=[(xs+w_*1.7,.10,-.80),(xs+w_*1.2,-.16,-.66),(xs+w_*1.1,-.52,-.26),(xs+w_*.8,-.56,.04),(xs+w_*.45,-.36,.28)]+L0[5:]
+    L1=[(xs+.24,.10,-.86),(xs+.30,-.10,-.72),(cx+.12,-.24,-.56),(cx-.06,-.28,-.48),(cx-.26,-.22,-.54),(xs-.12,-.05,-.68),(xs-.22,.10,-.86)]
+    in0,ar_,th,of=map(rs,(Yin,Yar,Yth,Yof));l0,li,l1=rs(L0),rs(LI),rs(L1)
+    ml=int(np.argmin(np.linalg.norm(ar_-(c-pr*R_*.75+V(.02,-R_*.85,0)),axis=1)))
+    hand=[V(*h) for h in((xs+1.4,-.75,-2.4),(xs+1.3,-1.1,.5),(xs+.2,-1.0,1.5),(xs-.7,-.1,1.7),(xs-1.4,-.1,.5),(xs-.7,-1.0,-.5),(xs+3.4,-.7,-1.5))]
+    def frame(f):
+        mv,t=f//8,ez((f%8+1)/8);L=li;lx=.62
+        if mv==0: tip,d=tip1-d1*(1.45*(1-t)),d1;Y=in0;g=cl((t-.15)/.5);L=l0*(1-g)+li*g
+        elif mv==1:
+            tip,d=tip1,d1;m_=int(round(6+(ml-6)*t/.8 if t<.8 else ml+(len(ar_)-1-ml)*(t-.8)/.2));m_=max(6,m_);q_=min(5.999,t*6);j_=int(q_);h=hand[j_]*(1-q_+j_)+hand[j_+1]*(q_-j_)
+            Y=ar_ if t>.98 else rs(np.vstack([ar_[:m_:3],ar_[m_],ar_[m_]*.55+h*.45,h+(h-ar_[m_])*.6]))
+        elif mv==2:
+            d=nrm(d1*(1-t)+d3*t);tip=tip1*(1-t)+tip3*t-d*(.62*math.sin(math.pi*t));Y=ar_*(1-t)+th*t
+        else:
+            d=nrm(d3*(1-t)+d4*t);tip=tip3*(1-t)+tip4*t+V(.35,.25,.05)*math.sin(math.pi*t);Y=th*(1-t)+of*t;L=li*(1-t)+l1*t+V(0,0,.16)*math.sin(math.pi*t)*np.sin(np.linspace(0,math.pi,44))[:,None];lx=.62-.34*t
+        return [needle(tip-d*9,tip,.5),needle((-9,0,0),(lx,0,0),.62),tube([tuple(q) for q in Y],YR,new),tube([tuple(q) for q in L],YR,yarn)]
     for f in FR:
         o=frame(f);shot(f)
         for q_ in o:bpy.data.objects.remove(q_)
