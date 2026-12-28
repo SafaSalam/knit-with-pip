@@ -9,7 +9,12 @@ def pip(n):
     if n.startswith('homewide'):  # the far right of the room is away from the lamp, so lift it
         a=np.asarray(i,'f4');t=np.clip((np.arange(500)-335)/150,0,1);t=t*t*(3-2*t);i=Image.fromarray(np.clip(a*(1+t[None,:,None]*np.array([.24,.27,.25])),0,255).astype('uint8'))
     return ImageEnhance.Color(i).enhance(1.12)
-def yarn(n): return ImageEnhance.Contrast(ImageEnhance.Color(Image.open(f'{YF}/{n}.png').convert('RGB')).enhance(1.2)).enhance(1.03)
+def yarn(n):
+    a=np.asarray(photo(n),'f4');R,Gr,Bl=a[...,0],a[...,1],a[...,2];step=lambda x,lo,hi:np.clip((x-lo)/(hi-lo),0,1)
+    # tint only the wall, to the same warm pink as Pip's room
+    w=step(R,150,175)*step(R-Gr,6,14)*step(86-(R-Gr),0,18)*step(Bl-Gr,-6,0)*step(R-Bl,0,8);d=(R-Gr)-34
+    wall=np.stack([R*1.0+(255-R)*.80,Gr*.985-d*.9-6,Bl*.985-d*.7-5],-1);return Image.fromarray(np.clip(a+(wall-a)*w[...,None],0,255).astype('uint8'))
+def photo(n): return ImageEnhance.Contrast(ImageEnhance.Color(Image.open(f'{YF}/{n}.png').convert('RGB')).enhance(1.2)).enhance(1.03)
 def quant(ims,n):
     m=Image.new('RGB',(sum(i.width for i in ims),max(i.height for i in ims)),ims[0].getpixel((3,3)));x=0
     for i in ims: m.paste(i,(x,0));x+=i.width
@@ -42,6 +47,6 @@ J={}
 for p,ks in(('st','in around through off'),('kn','loop tuck pull snug slide'),('co','twist slip hug'),('of','knit lift over finish'),('pu','purl_in purl_around purl_back purl_off')):
     for i,k in enumerate(ks.split()): J[k]=[f'{p}{i*8+j}' for j in range(8)]
 for k in 'gather ridges hole wide edge pucker smooth bump'.split(): J[k]=[f'{k}{j}' for j in range(8)]
-if any(want(k) for k in J): YARN=np.vstack([quant([yarn(k) for k in('st15','kn30','gather0','of31','pu20','bump0')],120),np.array([(255,255,255),(94,15,43)],'f4')])
+if any(want(k) for k in J): YARN=np.vstack([quant([yarn(k) for k in('st15','kn30','gather0','of31','pu20','bump0')],110),quant([yarn('gather0').crop((230,85,315,150)),yarn('pu3').crop((230,85,315,150))],60),np.array([(255,255,255),(94,15,43)],'f4')])
 for k,v in J.items():
     if want(k): f=[pix(yarn(i),YARN,-X0) for i in v];save(f,'wide/'+k);save([i.crop((X0,0,X1,281)) for i in f],k)
