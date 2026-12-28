@@ -17,7 +17,7 @@ const all = ['slip', 'cast', 'knit', 'off', 'purl'];
 const save = (count, done) => JSON.stringify({ v: 1, count, done: Object.fromEntries(all.map((k) => [k, done.includes(k)])), gathered: done.length > 0, sound: false, pace: 2 });
 const full = { slip: 1, cast: 12, knit: 8, off: 12, purl: 8 };
 const press = (page, name) => page.getByRole('button', { name }).first().click({ timeout: 4000 });
-const things = async (p) => { for (const t of [/Chunky/, /needles/, /Scissors/]) await press(p, t); };
+const things = async (p) => { for (const t of [/Chunky/, /Needles/, /Scissors/]) await press(p, t); };
 const SCREENS = {
   home: [save({ slip: 0, cast: 1, knit: 0, off: 0, purl: 0 }, []), async () => {}],
   lessons: [save(full, all), async (p) => press(p, 'Slip knot')],
@@ -40,6 +40,7 @@ await Promise.all(
       try {
         await page.goto('http://localhost:4181/');
         await steps(page);
+        await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth));
         await page.waitForTimeout(250);
         const found = await page.evaluate(() => {
           const out = [];
@@ -59,7 +60,7 @@ await Promise.all(
           };
           const label = (e) => (e.getAttribute('aria-label') || e.innerText || e.className || 'Title').trim().replace(/\s+/g, ' ').slice(0, 24);
           const shown = (e) => box(e).width > 0 && getComputedStyle(e).opacity !== '0';
-          const parts = [...document.querySelectorAll('.icon, .panel button:not(.choices button), .panel label, .choices button, .thing > span, .tally, .tip, .title h1 img, .title p, .turn, .lesson-name, .beads, .lessons > *')].filter(shown);
+          const parts = [...document.querySelectorAll('.icon, .panel button:not(.choices button), .panel label, .choices button, .where, .choices small, .tip, .title h1 img, .title p, .turn, .lesson-name, .beads, .lessons > *')].filter(shown);
           for (const [i, a] of parts.entries()) {
             const r = box(a);
             if (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) out.push(`${label(a)} is off the screen`);

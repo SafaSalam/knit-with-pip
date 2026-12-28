@@ -32,9 +32,9 @@ try {
   // One picture fails the first few times, as a busy server might
   const flaky = await ctx.newPage();
   let fails = 0;
-  await flaky.route(/ring-/, (r) => (fails++ < 2 ? r.fulfill({ status: 503 }) : r.continue()));
+  await flaky.route(/t_home-/, (r) => (fails++ < 2 ? r.fulfill({ status: 503 }) : r.continue()));
   await flaky.goto(url);
-  await flaky.waitForFunction(() => document.querySelector('.panel .pearl')?.naturalWidth > 0);
+  await flaky.waitForFunction(() => document.querySelector('.title img')?.naturalWidth > 0);
   await flaky.close();
 
   await page.goto(url);
@@ -53,7 +53,7 @@ try {
   assert.equal(await title(), 'Find these for real');
   await press('Still looking');
   assert.equal(await title(), 'Find these for real');
-  for (const t of ['Chunky yarn', '5 mm needles', 'Scissors']) await press(new RegExp(t));
+  for (const t of ['Chunky yarn', 'Scissors', 'Needles']) await press(new RegExp(t));
   await shot('gather');
   await press('Show me how');
 
@@ -84,6 +84,7 @@ try {
   await page.waitForTimeout(950);
   await shot('cast');
   await press('Skip, I know this');
+  await press('Options');
   await press('Pause', true);
   for (let i = 2; i <= 5; i++) await press('I made one');
   await press(/Take one stitch/);
