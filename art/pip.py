@@ -143,7 +143,7 @@ def snail(c,cd,bow,pom,k):
 def crown(H=(1.24,-.1,1.42)):
     go=mat('#ffc247',.25,0,.6);
     with Group(H) as g:
-        n=40;z=2.0;R=.27;sweep([(H[0]+R*math.cos(a),H[1]+R*math.sin(a),z) for a in np.linspace(0,2*math.pi,n)],[.05]*n,go,10)
+        n=40;z=2.13;R=.25;sweep([(H[0]+R*math.cos(a),H[1]+R*math.sin(a),z) for a in np.linspace(0,2*math.pi,n)],[.05]*n,go,10)
         for i in range(7):
             a=2*math.pi*(i+.5)/7-math.pi/2;p=(H[0]+R*math.cos(a),H[1]+R*math.sin(a));e=sweep([(p[0],p[1],z),(p[0]*1.0,p[1],z+.15),(p[0],p[1],z+.27)],[.085,.055,.02],go,10);ell((p[0],p[1],z+.30),.05,mat('#fffaf4',.2,.1,.6),12)
         for i in range(7):

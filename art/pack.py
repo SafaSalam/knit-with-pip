@@ -6,6 +6,8 @@ PF,YF,OUT=sys.argv[1:4];ONLY=set(sys.argv[4:]);os.makedirs(OUT+'/wide',exist_ok=
 B=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]],'f4')/16-.47
 def pip(n):
     i=Image.open(f'{PF}/{n}.png').convert('RGB');i=i.resize((i.width//3,round(i.height/3)),Image.LANCZOS)
+    if n.startswith('homewide'):  # the far right of the room is away from the lamp, so lift it
+        a=np.asarray(i,'f4');t=np.clip((np.arange(500)-335)/150,0,1);t=t*t*(3-2*t);i=Image.fromarray(np.clip(a*(1+t[None,:,None]*np.array([.24,.27,.25])),0,255).astype('uint8'))
     return ImageEnhance.Color(i).enhance(1.12)
 def yarn(n): return ImageEnhance.Contrast(ImageEnhance.Color(Image.open(f'{YF}/{n}.png').convert('RGB')).enhance(1.2)).enhance(1.03)
 def quant(ims,n):
@@ -27,14 +29,13 @@ want=lambda n:not ONLY or n in ONLY
 X0,X1=185,315  # the phone's part of a wide picture
 if want('home'):
     f=[pix(pip(f'homewide_{i}'),PIP,-X0) for i in range(12)];save(f,'wide/home');save([i.crop((X0,0,X1,281)) for i in f],'home')
-for k in range(11):
-    if want(f'shell{k}'): save([pix(pip(f'shell{k}_{i}'),PIP,12,86) for i in range(12)],f'shell{k}')
-# drawn on clear, so they can sit on top of any shell
-for n,(x,y),cut in(('blink',(74,96),30),('crown',(74,96),40),('friend',(74,150),26)):
+# drawn on clear wherever they match the room, so no edges show
+for n,(x,y),cut in [(f'shell{k}',(12,86),9) for k in range(11)]+[('blink',(74,96),30),('crown',(74,96),16),('friend',(74,150),20)]:
     if not want(n): continue
     fr=[]
     for i in range(12):
         a=pip(f'{n}_{i}');b=pip(f'homewide_{i}').crop((X0+x,y,X0+x+a.width,y+a.height));d=np.abs(np.asarray(a,'f4')-np.asarray(b,'f4')).max(2)
+        if n=='friend': c=np.asarray(a,'f4');d[(c[...,0]-c[...,2]>8)&(np.arange(a.height)[:,None]>34)&(d<70)]=0  # leave out its soft shadow
         m=Image.fromarray(((d>cut)*255).astype('uint8')).filter(ImageFilter.MedianFilter(3)).filter(ImageFilter.MaxFilter(3));f=pix(a,PIP,x,y).convert('RGBA');f.putalpha(m);fr.append(f)
     save(fr,n)
 J={}
