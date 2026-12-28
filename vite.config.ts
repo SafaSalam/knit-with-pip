@@ -10,7 +10,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       workbox: {
         globPatterns: ['**/*.{js,css,html,webp,png,woff2}'],
-        globIgnores: ['assets/wide-*'],
+        globIgnores: ['assets/wide-*', 'assets/*-{ext,vietnamese,math,symbols,extra}-*.woff2'],
         runtimeCaching: [{ urlPattern: /\/assets\/wide-/, handler: 'CacheFirst', options: { cacheName: 'wide' } }],
       },
       manifest: {

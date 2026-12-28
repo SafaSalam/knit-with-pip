@@ -1,5 +1,6 @@
 import { render } from 'preact';
-import '@fontsource/jersey-15/latin-400.css';
+import '@fontsource-variable/quicksand';
+import '@fontsource-variable/bodoni-moda/wght-italic.css';
 import './styles.css';
 import { App } from './app';
 import { retryPictures } from './art';

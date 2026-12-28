@@ -33,6 +33,8 @@ async function keepWide(): Promise<void> {
   }
 }
 
+const retry = (img: HTMLImageElement, n: number) => setTimeout(() => (img.src = img.src.replace(/\?.*$/, '') + `?try=${n}`), 600 * n);
+
 /** A picture that fails to download gets three more tries, a little further apart each time. */
 export function retryPictures(): void {
   const tries = new WeakMap<HTMLImageElement, number>();
@@ -44,8 +46,19 @@ export function retryPictures(): void {
       const n = tries.get(img) ?? 0;
       if (n === 3) return;
       tries.set(img, n + 1);
-      setTimeout(() => (img.src = img.src.replace(/\?.*$/, '') + `?try=${n + 1}`), 600 * (n + 1));
+      retry(img, n + 1);
     },
     true,
   );
+}
+
+/** The same, for pictures that are painted on a canvas instead of shown on the page. */
+export function load(name: string): Promise<HTMLImageElement> {
+  return new Promise((done, fail) => {
+    const img = new Image();
+    let n = 0;
+    img.onload = () => done(img);
+    img.onerror = () => (n === 3 ? fail(new Error(`No picture: ${name}`)) : void retry(img, ++n));
+    img.src = art[name];
+  });
 }

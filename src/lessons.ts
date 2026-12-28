@@ -3,8 +3,6 @@ export type LessonId = 'slip' | 'cast' | 'knit' | 'off' | 'purl';
 export interface Move {
   /** Name of the animation. */
   key: string;
-  /** Name of the lettering, when it differs from the animation. */
-  word?: string;
   /** Label under the pearl. */
   label: string;
   how: string;
@@ -137,10 +135,10 @@ export const LESSONS: Lesson[] = [
     id: 'purl',
     name: 'Purl stitch',
     moves: [
-      { key: 'purl_in', word: 'in', label: 'In', how: 'Yarn in front. Needle in, right to left.' },
-      { key: 'purl_around', word: 'around', label: 'Around', how: 'Wrap the yarn over the top and back under.' },
-      { key: 'purl_back', word: 'back', label: 'Back', how: 'Push the new loop away, out the back.' },
-      { key: 'purl_off', word: 'off', label: 'Off', how: 'Let the old stitch slide away.' },
+      { key: 'purl_in', label: 'In', how: 'Yarn in front. Needle in, right to left.' },
+      { key: 'purl_around', label: 'Around', how: 'Wrap the yarn over the top and back under.' },
+      { key: 'purl_back', label: 'Back', how: 'Push the new loop away, out the back.' },
+      { key: 'purl_off', label: 'Off', how: 'Let the old stitch slide away.' },
     ],
     turnsWith: 'knit',
     freshNeedle: true,

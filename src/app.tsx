@@ -6,7 +6,7 @@ import * as P from './progress';
 import { fanfare, moveNote, ping, run, setSound } from './sound';
 import { addPhoto } from './photos';
 import { Makes } from './makes';
-import { Beads, Burst, Choices, Icon, Panel, Pearl, PearlRain, Strip, Title } from './ui';
+import { Beads, Burst, Choices, Icon, Panel, Pearl, PearlRain, Pip, Play, Title } from './ui';
 
 type Screen = 'home' | 'gather' | 'fresh' | 'learn' | 'real' | 'grow' | 'check' | 'yay' | 'makes';
 
@@ -23,9 +23,6 @@ const THINGS = [
   { key: 'scissors', name: 'Scissors', note: 'any pair' },
   { key: 'needles', name: 'Needles', note: '5 mm' },
 ];
-
-/** Swatches sway gently. The other pictures play one move and stop. */
-const LOOPS = ['ridges', 'hole', 'wide', 'edge', 'pucker', 'smooth', 'bump'];
 
 /** Pip's shell is full size by these lessons, so they get something else. */
 const GIFTS: Partial<Record<LessonId, { name: string; text: string }>> = {
@@ -275,7 +272,6 @@ export function App() {
   const next = nextId && lessonById(nextId);
 
   const pip = screen === 'home' || screen === 'grow' || screen === 'yay';
-  const crown = stage >= P.CROWN_STAGE;
   /** Closed smiley eyes. The rest of the time Pip just blinks. */
   const happy = !!say || screen === 'grow' || screen === 'yay';
   const all = got.length === THINGS.length;
@@ -284,21 +280,11 @@ export function App() {
   return (
     <main class={`stage on-${screen}`} ref={stageRef}>
       <div class="scene">
-        {pip && (
-          <>
-            <Strip name="home" wide={wide} frames={12} />
-            <Strip name={`shell${Math.min(stage, 10)}`} frames={12} at={[36, 258, 252, 294]} hidden={stage >= P.TOP_STAGE} />
-            {stage >= P.FRIEND_STAGE && <Strip name="friend" frames={12} at={[222, 450, 168, 186]} />}
-            {crown && <Strip name="crown" frames={12} at={[222, 288, 150, 120]} />}
-            <div class={happy ? '' : 'blink'}>
-              <Strip name="blink" frames={12} at={[222, 288, 150, 168]} />
-            </div>
-          </>
-        )}
-        {screen === 'gather' && <Strip name="gather" wide={wide} frames={8} />}
-        {screen === 'fresh' && <Strip name="hug" wide={wide} frames={8} mode="once" />}
-        {(screen === 'learn' || screen === 'real') && <Strip key={`${id}${move}-${tick}`} name={moves[move].key} wide={wide} frames={8} mode="once" />}
-        {screen === 'check' && <Strip key={lesson.check[pick].strip} name={lesson.check[pick].strip} wide={wide} frames={8} mode={LOOPS.includes(lesson.check[pick].strip) ? 'loop' : 'once'} />}
+        {pip && <Pip stage={stage} wide={wide} happy={happy} crown={stage >= P.CROWN_STAGE} friend={stage >= P.FRIEND_STAGE} />}
+        {screen === 'gather' && <Play name="gather" wide={wide} />}
+        {screen === 'fresh' && <Play name="hug" wide={wide} />}
+        {(screen === 'learn' || screen === 'real') && <Play name={moves[move].key} wide={wide} again={tick} />}
+        {screen === 'check' && <Play name={lesson.check[pick].strip} wide={wide} />}
         {screen === 'grow' && <Burst />}
         {pip && (
           <button class="boop" onClick={boop} aria-label="Boop Pip">
@@ -447,7 +433,7 @@ export function App() {
 
       {(screen === 'learn' || screen === 'real') && (
         <div class="ui">
-          <Title word name={`w_${moves[move].word ?? moves[move].key}`} text={moves[move].label} sub={moves[move].how} />
+          <Title word name={moves[move].key} text={moves[move].label} sub={moves[move].how} />
           <Panel>
             <div class="row">
               <b class="where" aria-live="polite">
