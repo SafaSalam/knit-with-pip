@@ -67,29 +67,25 @@ def ar(loc,size,e,c):
 if what=='gather':
     yarn=mat('yg',S['k1'],.8,Sheen_Weight=.7);bump(yarn,130,.4,.006)
     satinfloor(1.3)
-    c=np.array([-1.02,.15,1.62]);R=.86;ball(c,R*.93,yarn)
+    c=np.array([-1.27,.15,.62]);R=.62;ball(c,R*.93,yarn)
     for w_ in range(17):
         ax=Vector(np.random.normal(size=3)).normalized();e1=ax.orthogonal().normalized();e2=ax.cross(e1)
         for kk in range(7):
-            o=(kk-3)*.112;rr=math.sqrt(R*R-o*o)*(1+.03*(w_/17))
-            tube([Vector(c)+ax*o+(e1*math.cos(t)+e2*math.sin(t))*rr for t in np.linspace(0,2*math.pi,20)[:-1]],.060,yarn,True)
-    tube([(-.6,.2,.85),(-.3,.05,.62),(-.75,.0,.35),(-1.5,.1,.45),(-2.0,.1,.1),(-2.8,.2,.2)],.047,yarn)
-    for a_,b_ in [((.62,-.05,2.55),(1.72,.1,.35)),((1.78,.15,2.5),(.58,.2,.40))]:
-        needle(a_,b_,.35,r=.065);ball(a_,.16,pearl)
-    pv=np.array([.05,.15,-1.02])
+            o=(kk-3)*.081;rr=math.sqrt(R*R-o*o)*(1+.03*(w_/17))
+            tube([Vector(c)+ax*o+(e1*math.cos(t)+e2*math.sin(t))*rr for t in np.linspace(0,2*math.pi,20)[:-1]],.040,yarn,True)
+    for a_,b_ in [((.86,-.05,1.48),(1.64,.1,-.22)),((1.70,.15,1.48),(.92,.2,-.22))]:
+        needle(a_,b_,.25,r=.045);ball(a_,.11,pearl)
+    pv=np.array([.0,.15,.52])
+    Q=.80
     for sg in(-1,1):
         th=sg*.20
-        def T(x,z,y=0): return (pv[0]+x*math.cos(th)-z*math.sin(th),pv[1]+y+sg*.03,pv[2]+x*math.sin(th)+z*math.cos(th))
+        def T(x,z,y=0): return (pv[0]+Q*(x*math.cos(th)-z*math.sin(th)),pv[1]+y+sg*.03,pv[2]+Q*(x*math.sin(th)+z*math.cos(th)))
         pr=[(-.10,-.25),(-.115,.0),(-.10,.55),(-.055,1.05),(0,1.3),(.045,1.05),(.07,.55),(.08,0),(.06,-.25)]
         o=mesh('bl',[T(x*1.15,z,0) for x,z in pr],[list(range(len(pr)))],gold,False)
         m_=o.modifiers.new('s','SOLIDIFY');m_.thickness=.05;m_=o.modifiers.new('b','BEVEL');m_.width=.02;m_.segments=3
-        tube([T(0,-.2),T(sg*.05,-.38),T(sg*.12,-.55)],.062,gold)
-        tube([T(sg*.17+.30*math.cos(t)*.85,-.86+.36*math.sin(t)) for t in np.linspace(0,2*math.pi,24)[:-1]],.062,gold,True)
-    ball(pv+np.array([0,-.07,0]),.085,pearl)
-    for _ in range(26):
-        x=random.uniform(-2.1,2.1);z=random.uniform(-2.9,2.9)
-        if (abs(x)<.9 and z<.6) or z>.3: continue
-        r=random.choice([.05,.07,.1]);ball((x,.25,z),r,pearl,32)
+        tube([T(0,-.2),T(sg*.05,-.38),T(sg*.12,-.55)],.045,gold)
+        tube([T(sg*.17+.30*math.cos(t)*.85,-.86+.36*math.sin(t)) for t in np.linspace(0,2*math.pi,24)[:-1]],.045,gold,True)
+    ball(pv+np.array([0,-.07,0]),.06,pearl)
     cam_t=(0,0,.35);dist=14;width=4.75
 ar((-3.5,-4.5,4.5),1.8,430,S['key']);ar((4,-2.5,2.5),1.6,170,S['rim']);ar((1,-7,-2),3.5,70,S['key'])
 w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(*S['world'],1);w.node_tree.nodes['Background'].inputs[1].default_value=S['ws']
@@ -299,7 +295,7 @@ else:
     NA=set();PA=set();SA={}
     if what=='gather':
         nd=[o for o,c in G if o.data.materials[0].name=='gold' and c.mean(0)[2]>.4];NA={nd[0].name}
-        top=[(o,c.mean(0)) for o,c in G if o.data.materials[0].name=='pearl' and c.mean(0)[2]>2.2];PA={min(top,key=lambda q:q[1][0])[0].name}
+        top=[(o,c.mean(0)) for o,c in G if o.data.materials[0].name=='pearl' and c.mean(0)[2]>1.3];PA={min(top,key=lambda q:q[1][0])[0].name}
         sc_=[o for o,c in G if o.data.materials[0].name=='gold' and c.mean(0)[2]<.4]
         for i,o in enumerate(sc_): SA[o.name]=1 if i<len(sc_)//2 else -1
     def rot(c,p,q): d=c-p;r=c.copy();r[:,0]=p[0]+d[:,0]*math.cos(q)-d[:,2]*math.sin(q);r[:,2]=p[2]+d[:,0]*math.sin(q)+d[:,2]*math.cos(q);return r

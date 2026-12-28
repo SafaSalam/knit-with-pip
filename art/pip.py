@@ -143,28 +143,17 @@ for w in range(15):
         tube([Vector(yc)+ax*o+(e1*math.cos(t)+e2*math.sin(t))*rr for t in np.linspace(0,2*math.pi,20)[:-1]],.027,ym,True)
 for a0,b0 in [((-2.0,-1.65,1.62),(-.75,-1.15,.02)),((-.95,-1.5,1.70),(-1.62,-1.15,.0))]:
     tube([a0,tuple((np.array(a0)+np.array(b0))/2),b0],.03,gold,kind='POLY');ball(a0,.085,gold)
-tail=[(-1.0,-1.6,.12),(-.5,-1.9,.10),(.1,-1.7,.13),(.6,-2.05,.10),(1.2,-1.8,.13),(1.7,-2.2,.1),(2.4,-2.0,.12)];tube(tail,.027,ym)
+tail=[(-1.0,-1.6,.12),(-.5,-1.9,.10),(.1,-1.7,.13),(.6,-2.05,.10),(1.2,-1.8,.13),(1.7,-2.2,.1),(2.4,-2.0,.12)]
 # --- scattered pearls sit on the drape
 bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();dr=bpy.data.objects['drape']
 def onto(x,y):
     ok,l,_,_=dr.ray_cast(Vector((x,y,5)),Vector((0,0,-1)));return l.z if ok else 0
-for _ in range(34):
+for _ in range(0):
     x=random.uniform(-1.9,2.2);y=random.uniform(-3.3,-1.5);r=random.choice([.045,.06,.06,.08,.11])
     if math.hypot(x-yc[0],y-yc[1])<.75: continue
     ball((x,y,onto(x,y)+r*.85),r,pearl,32)
-for i in range(40):
+for i in range(0):
     t=i/39;x=.35+1.75*t;y=-1.15-.32*math.sin(t*5);ball((x,y,onto(x,y)+.05),.052,pearl,24)
-if WIDE:  # a few more things out on the satin
-    rr_=random.Random(8)
-    for _ in range(46):
-        x=rr_.choice((-1,1))*rr_.uniform(2.7,8.6);y=rr_.uniform(-3.6,-1.4);r=rr_.choice([.045,.06,.08,.11]);ball((x,y,onto(x,y)+r*.85),r,pearl,32)
-    nr_=np.random.RandomState(4)
-    for (x,y,r,c) in((-4.7,-.7,.62,(.50,.36,.88)),(4.9,-.9,.52,(.99,.66,.22)),(6.1,.1,.74,(.62,.03,.11)),(-6.6,.3,.80,(.36,.66,.40))):
-        m_=mat('side',c,.8,Sheen_Weight=.7);bump(m_,300,.4,.006);q=np.array([x,y,onto(x,y)+r*.86]);ball(q,r*.93,m_)
-        for w in range(15):
-            ax=Vector(nr_.normal(size=3)).normalized();e1=ax.orthogonal().normalized();e2=ax.cross(e1)
-            for kk in range(7):
-                o=(kk-3)*.104*r;rr=math.sqrt(max(.01,r*r-o*o))*(1+.03*(w/15));tube([Vector(q)+ax*o+(e1*math.cos(t)+e2*math.sin(t))*rr for t in np.linspace(0,2*math.pi,20)[:-1]],.054*r,m_,True)
 # --- lashes: gentle closed eye on the cheek
 ok,l,nn,_=body.ray_cast(Vector((1.80,-4,1.70)),Vector((0,1,0)))
 if ok:
