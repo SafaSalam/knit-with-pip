@@ -87,16 +87,6 @@ export const Icon = ({ name }: { name: keyof typeof ICONS }) => (
 
 const STAR = 'M-1-10h2v6h3v3h6v2H4v3H1v6h-2V4h-3V1h-6v-2h6v-3h3z';
 
-export const Sparkles = () => (
-  <svg class="over" viewBox="0 0 390 844" aria-hidden="true">
-    {[[104, 418, 0], [180, 250, -2.2], [46, 280, -0.7], [330, 230, -1.5]].map(([x, y, d]) => (
-      <g transform={`translate(${x} ${y})`}>
-        <path class="twinkle" style={{ animationDelay: `${d}s` }} d={STAR} />
-      </g>
-    ))}
-  </svg>
-);
-
 export const Burst = () => (
   <svg class="over" viewBox="0 0 390 844" aria-hidden="true">
     {Array.from({ length: 9 }, (_, i) => (

@@ -20,73 +20,69 @@ b { font-weight: 400; display: block; }
 img { image-rendering: pixelated; }
 h1:focus { outline: none; }
 
-.stage { position: relative; height: 100vh; height: 100dvh; --side: max(20px, calc(50% - 235px)); overflow: hidden; background: var(--satin); }
+.stage { position: relative; height: 100vh; height: 100dvh; --edge: 20px; overflow: hidden; background: var(--satin); }
 .stage.on-makes { background: #cdc0ee; }
 .scene { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform-origin: 0 0; transform: var(--fit); }
-.scene.hits { pointer-events: none; }
 .strip { position: absolute; overflow: hidden; }
 .strip img { display: block; max-width: none; }
 .over { position: absolute; inset: 0; pointer-events: none; fill: #fff; shape-rendering: crispEdges; }
 
-.icon { position: absolute; z-index: 2; top: calc(max(12px, env(safe-area-inset-top)) + 8px); width: 48px; height: 48px; padding: 12px; }
-.icon.left { left: 12px; }
-.icon.right { right: 12px; }
+/* Every screen is one column with one pair of edges: words at the top, card at the bottom. */
+.ui { position: absolute; inset: 0; width: min(100% - 2 * var(--edge), 420px); margin: 0 auto; padding: calc(max(12px, env(safe-area-inset-top)) + 44px) 0 calc(max(14px, env(safe-area-inset-bottom)) + 6px); display: flex; flex-direction: column; justify-content: space-between; gap: 16px; pointer-events: none; }
+.ui > * { pointer-events: auto; }
 
-.title { position: absolute; inset: calc(max(12px, env(safe-area-inset-top)) + 36px) max(16px, calc(50% - 235px)) auto; text-align: center; pointer-events: none; }
+/* The drawings inside the icons start 3px in, so they line up with the card. */
+.icon { position: absolute; z-index: 2; top: calc(max(12px, env(safe-area-inset-top)) - 4px); width: 48px; height: 48px; padding: 12px; }
+.icon.left { left: calc(var(--edge) - 15px); }
+.icon.right { right: calc(var(--edge) - 15px); }
+
+.title { text-align: center; pointer-events: none; }
 .title h1 { margin: 0; }
 .title img { display: block; margin: 0 auto; width: 354px; max-width: 100%; }
 .title p { margin: 0; text-wrap: balance; }
 
-.panel { position: absolute; left: var(--side); right: var(--side); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 10px); padding: 18px 22px; clip-path: var(--notch); background: rgb(255 238 237 / 0.88); }
-.panel.bare { background: none; clip-path: none; }
+/* Cards stack the same way everywhere: a line, a row of choices, one full-width button. */
+.panel { display: grid; gap: 14px; padding: 18px 20px 20px; clip-path: var(--notch); background: rgb(255 238 237 / 0.92); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.row.gap { margin-top: 12px; }
+.row { min-height: 32px; }
+.where { font-size: 28px; line-height: 1; }
+.link { margin: -8px 0; min-height: 48px; font-size: 20px; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
 .main { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; padding: 0 18px; clip-path: var(--notch); background: var(--cherry); color: #fff; font-size: 25px; white-space: nowrap; box-shadow: inset 0 -6px 0 #4e0b22, inset 0 4px 0 #a03458; }
 .main:active { box-shadow: inset 0 6px 0 #4e0b22; }
 .main.soft { background: var(--milk); color: var(--wine); box-shadow: inset 0 -6px 0 #e7b9bc; }
-.main + .main { margin-top: 10px; }
-.row .main { width: auto; }
 label.main { cursor: pointer; }
 label.main input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
-.small { min-height: 48px; padding: 0 14px; clip-path: var(--notch); background: var(--milk); box-shadow: inset 0 -4px 0 #e7b9bc; font-size: 20px; white-space: nowrap; }
+.options { display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; gap: 10px; min-height: 76px; }
+.small:disabled { opacity: 0.45; }
+.small::first-letter { text-transform: uppercase; }
+.small { min-height: 50px; padding: 0 4px; clip-path: var(--notch); background: var(--milk); box-shadow: inset 0 -4px 0 #e7b9bc; font-size: 20px; white-space: nowrap; }
 :is(button, label):focus-visible, label:focus-within { outline: 3px solid #e58a9d; outline-offset: -9px; }
 
-.lesson-name { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 33px; }
+.lesson-name { display: flex; align-items: center; gap: 8px; min-height: 48px; margin: -8px 0; font-size: 28px; }
 .lesson-name svg { display: block; }
 .flip svg { transform: rotate(180deg); }
-.lessons { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; margin: 6px 0 12px; }
+.lessons { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
 .lessons > * { display: flex; align-items: center; gap: 10px; min-height: 46px; text-align: left; line-height: 0.95; }
 .lessons small { display: block; font-size: 17px; }
 .pearl { flex: none; display: block; }
-.beads { display: flex; gap: 9px; margin: 8px 0 16px; }
-.beads.many { justify-content: space-between; gap: 0; }
+.beads { display: flex; justify-content: space-between; }
 
 .choices { display: flex; }
+.choices small { display: block; font-size: 17px; }
 .choices button { flex: 1 1 0; min-width: 0; min-height: 76px; font-size: 20px; white-space: nowrap; }
 .spot { display: flex; align-items: center; justify-content: center; height: 50px; }
 .halo { padding: 6px; background: #fff; clip-path: var(--notch); animation: hop 0.6s step-end infinite; }
-.tally { font-size: 20px; }
-.tally b { font-size: 33px; }
-.turn { margin: 0 0 6px; font-size: 28px; text-align: center; }
-.tip { min-height: 112px; margin: 10px 0 12px; font-size: 20px; }
-.tip b { font-size: 28px; margin-bottom: 4px; }
+.tip { font-size: 20px; }
+.on-check .tip { min-height: 66px; }
 
 .boop { position: absolute; left: 20px; top: 312px; width: 370px; height: 240px; }
 .boop span { display: block; width: 100%; height: 100%; }
-.bubble { position: absolute; right: var(--side); top: 28.5%; max-width: 270px; padding: 11px 18px; background: var(--milk); clip-path: var(--notch); opacity: 0; transform: scale(0.6); transform-origin: 80% 100%; transition: opacity 0.15s steps(2), transform 0.3s steps(4); pointer-events: none; }
-.bubble.show { opacity: 1; transform: none; }
+.bubble { position: absolute; left: 50%; top: 28.5%; width: max-content; max-width: 270px; padding: 11px 18px; background: var(--milk); clip-path: var(--notch); opacity: 0; transform: translateX(-50%) scale(0.6); transition: opacity 0.15s steps(2), transform 0.3s steps(4); pointer-events: none; }
+.bubble.show { opacity: 1; transform: translateX(-50%); }
 
-.thing { position: absolute; display: flex; align-items: flex-end; justify-content: center; font-size: 20px; pointer-events: auto; }
-.thing > span { padding: 9px 16px; background: var(--milk); clip-path: var(--notch); }
-.thing > span { transform: scale(var(--tag)); transform-origin: 50% 100%; }
-.thing b { font-size: 22px; margin-bottom: 3px; }
-.thing.on > span { background: var(--cherry); color: #fff; }
-.yarn { left: 14px; top: 226px; width: 192px; height: 236px; }
-.needles { left: 219px; top: 226px; width: 168px; height: 272px; }
-.scissors { left: 110px; top: 470px; width: 180px; height: 236px; }
-
-.makes { position: absolute; inset: calc(max(12px, env(safe-area-inset-top)) + 206px) 0 0; padding: 0 var(--side) 32px; overflow-y: auto; }
+.makes { flex: 1; min-height: 0; overflow-y: auto; }
+.on-makes .ui { padding-bottom: 0; }
 .makes figure { margin: 0 0 18px; padding: 12px; background: var(--blush); clip-path: var(--notch); }
 .makes figure img { display: block; width: 100%; image-rendering: auto; }
 .makes figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 60px; padding: 6px 6px 0; font-size: 20px; }
@@ -101,39 +97,49 @@ label.main input { position: absolute; inset: 0; opacity: 0; cursor: pointer; fo
 .loop8 { animation: run 1.04s steps(8) infinite; }
 .once8 { animation: once 0.84s steps(7) both; }
 .peek { animation: peek 6.6s step-end infinite; }
-.twinkle { animation: twinkle 2.8s step-end infinite; }
 .burst { opacity: 0; animation: burst 0.7s step-end; }
 @keyframes run { to { transform: translateX(-100%); } }
 @keyframes once { to { transform: translateX(-87.5%); } }
 @keyframes peek { 0% { opacity: 0; } 62% { opacity: 1; } 84% { opacity: 0; } 87% { opacity: 1; } 97% { opacity: 0; } }
-@keyframes twinkle { 0% { transform: scale(1); } 25% { transform: scale(0.6); } 50% { transform: scale(0); } 75% { transform: scale(0.6); } }
 @keyframes hop { 50% { transform: translateY(-4px); } }
 @keyframes burst { 0% { opacity: 1; transform: scale(0.5); } 30% { opacity: 1; transform: scale(1.4); } 60% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes drop { to { transform: translate(16px, 110vh); } }
 
-/* Shorter phones: smaller lettering, so Pip keeps their space. */
+/* Shorter windows: smaller lettering, so the picture keeps its space. */
 @media (max-height: 760px) {
-  .title { top: calc(max(8px, env(safe-area-inset-top)) + 14px); }
   .title img { width: 236px; }
-  .makes { top: calc(max(8px, env(safe-area-inset-top)) + 156px); }
-  .panel { padding: 14px 18px; }
+  .ui { padding-top: calc(max(8px, env(safe-area-inset-top)) + 22px); gap: 10px; }
+  .panel { gap: 10px; padding: 14px 18px 16px; }
   .main { min-height: 50px; }
 }
 @media (max-width: 350px) {
   .choices button { font-size: 18px; }
 }
-/* Sideways phones: words on the left, buttons on the right. Matches isSideways in fit.ts. */
-@media (max-height: 520px) and (min-width: 601px) {
-  .title { left: 52px; right: 412px; }
-  .panel { left: auto; right: max(16px, env(safe-area-inset-right)); width: 384px; }
-  .stage.on-gather .panel { width: 230px; }
-  .stage.on-gather .title { right: auto; width: calc(50% - 173px); }
-  .stage.on-makes .title { right: 52px; }
-  .icon.right { right: max(4px, env(safe-area-inset-right)); }
-  .tip { min-height: 0; }
+/* Landscape: picture on the left, words and card together on the right. Same rule as isBeside in fit.ts. */
+@media (min-width: 601px) and (min-aspect-ratio: 6/5) {
+  .stage { --edge: 28px; --words: max(400px, 42vw); }
+  .ui { inset: 50% calc((var(--words) - min(var(--words) - 40px, 420px)) / 2) auto auto; transform: translateY(-50%); width: min(var(--words) - 40px, 420px); margin: 0; padding: 26px 24px 24px; gap: 18px; clip-path: var(--notch); background: rgb(255 238 237 / 0.92); }
+  .title img { width: 295px; }
+  :is(.on-learn, .on-real) .title img { margin-top: -18px; }
+  .panel { padding: 0; clip-path: none; background: none; }
+  .on-makes .ui { inset: 0; transform: none; margin: 0 auto; padding: 32px 0 0; clip-path: none; background: none; }
+  .bubble { left: calc((100% - var(--words)) / 2); top: 16%; }
+}
+@media (min-width: 1200px) and (min-height: 760px) and (min-aspect-ratio: 6/5) {
+  .ui { zoom: 1.2; right: calc((var(--words) - 504px) / 2.4); }
+  .on-makes .ui { zoom: 1; }
+}
+@media (min-width: 601px) and (min-aspect-ratio: 6/5) and (max-height: 520px) {
+  .ui { gap: 8px; padding: 10px 18px 14px; }
+  .on-makes .ui { padding: 10px 0 0; }
+  .title img { width: 177px; }
+  .on-home:has([aria-expanded='true']) .title { display: none; }
+  /* The card can reach the top corner here, so both icons sit on the left. */
+  .icon.right { right: auto; left: calc(var(--edge) + 37px); }
+  .on-check .tip { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .loop12, .loop8, .peek, .twinkle, .halo, .burst { animation: none; }
+  .loop12, .loop8, .peek, .halo, .burst { animation: none; }
   .peek { opacity: 0; }
   .once8 { animation: none; transform: translateX(-87.5%); }
   .rain { display: none; }

@@ -6,7 +6,7 @@ import * as P from './progress';
 import { fanfare, moveNote, ping, run, setSound } from './sound';
 import { addPhoto } from './photos';
 import { Makes } from './makes';
-import { Beads, Burst, Choices, Icon, Panel, Pearl, PearlRain, Sparkles, Strip, Title } from './ui';
+import { Beads, Burst, Choices, Icon, Panel, Pearl, PearlRain, Strip, Title } from './ui';
 
 type Screen = 'home' | 'gather' | 'fresh' | 'learn' | 'real' | 'grow' | 'check' | 'yay' | 'makes';
 
@@ -19,9 +19,9 @@ const PACES = [
 const SAYINGS = ['Boop received!', 'I’m going as fast as I can', 'Slow is a speed', 'Is that yarn for me?', 'My pearls are real, by the way', 'One more row? Please?'];
 
 const THINGS = [
-  { key: 'yarn', name: 'Chunky yarn', note: 'any colour you love' },
-  { key: 'needles', name: '5 mm needles', note: 'wood is nice' },
-  { key: 'scissors', name: 'Scissors', note: 'for the very end' },
+  { key: 'yarn', name: 'Chunky yarn', note: 'any colour' },
+  { key: 'scissors', name: 'Scissors', note: 'any pair' },
+  { key: 'needles', name: 'Needles', note: '5 mm' },
 ];
 
 /** Swatches sway gently. The other pictures play one move and stop. */
@@ -69,9 +69,8 @@ function useSceneFit(screen: Screen) {
     const el = ref.current!;
     const fit = () => {
       const { clientWidth: w, clientHeight: h } = el;
-      const f = sceneFit(w, h, screen === 'gather');
+      const f = sceneFit(w, h);
       el.style.setProperty('--fit', `translate(${f.x}px, ${f.y}px) scale(${f.s})`);
-      el.style.setProperty('--tag', `${Math.max(1, 0.85 / f.s)}`);
       setWide(isWide(w, h));
     };
     fit();
@@ -92,6 +91,7 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [got, setGot] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
+  const [more, setMore] = useState(false);
   const [say, setSay] = useState('');
   const [pick, setPick] = useState(0);
   const [stage, setStage] = useState(() => P.shellStage(P.load()));
@@ -121,6 +121,7 @@ export function App() {
       return to;
     });
     setOpen(false);
+    setMore(false);
     setSay('');
     setPlaying(to === 'real');
     setPhoto('none');
@@ -297,7 +298,6 @@ export function App() {
         {screen === 'fresh' && <Strip name="hug" wide={wide} frames={8} mode="once" />}
         {(screen === 'learn' || screen === 'real') && <Strip key={`${id}${move}-${tick}`} name={moves[move].key} wide={wide} frames={8} mode="once" />}
         {screen === 'check' && <Strip key={lesson.check[pick].strip} name={lesson.check[pick].strip} wide={wide} frames={8} mode={LOOPS.includes(lesson.check[pick].strip) ? 'loop' : 'once'} />}
-        {screen !== 'makes' && <Sparkles />}
         {screen === 'grow' && <Burst />}
         {pip && (
           <button class="boop" onClick={boop} aria-label="Boop Pip">
@@ -327,7 +327,7 @@ export function App() {
       )}
 
       {screen === 'home' && (
-        <>
+        <div class="ui">
           <Title name="home" text="Knit Pip a bigger shell" sub="It only grows when you knit in real life." />
           <Panel>
             <div class="row">
@@ -370,39 +370,39 @@ export function App() {
                 ))}
               </div>
             )}
-            {!open && <Beads n={n} of={lesson.goal} label={countLine(lesson, n)} />}
+            {!open && lesson.goal > 1 && <Beads n={n} of={lesson.goal} label={countLine(lesson, n)} />}
             <button class="main" onClick={() => begin(id)}>
               {started ? 'Keep going' : p.done[id] ? 'Do it again' : 'Let’s go'}
             </button>
           </Panel>
-        </>
+        </div>
       )}
 
       {screen === 'gather' && (
-        <>
+        <div class="ui">
           <Title name="gather" text="Find these for real" sub="Tap each one once it’s in your hands." />
-          <div class="scene hits">
-            {THINGS.map((t) => {
-              const on = got.includes(t.key);
-              return (
-                <button
-                  key={t.key}
-                  class={`thing ${t.key}${on ? ' on' : ''}`}
-                  aria-pressed={on}
-                  onClick={() => {
-                    on ? ping(440) : run(784, 1047);
-                    setGot(on ? got.filter((k) => k !== t.key) : [...got, t.key]);
-                  }}
-                >
-                  <span>
-                    <b>{t.name}</b>
-                    {on ? 'got it' : t.note}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div class="panel bare">
+          <Panel>
+            <div class="choices things" role="group" aria-label="What you need">
+              {THINGS.map((t) => {
+                const on = got.includes(t.key);
+                return (
+                  <button
+                    key={t.key}
+                    aria-pressed={on}
+                    onClick={() => {
+                      on ? ping(440) : run(784, 1047);
+                      setGot(on ? got.filter((k) => k !== t.key) : [...got, t.key]);
+                    }}
+                  >
+                    <span class="spot">
+                      <Pearl full={on} big={on} />
+                    </span>
+                    {t.name}
+                    <small>{on ? 'got it' : t.note}</small>
+                  </button>
+                );
+              })}
+            </div>
             <button
               class={all ? 'main' : 'main soft'}
               onClick={() => {
@@ -414,16 +414,18 @@ export function App() {
             >
               {all ? 'Show me how' : 'Still looking'}
             </button>
-          </div>
-        </>
+          </Panel>
+        </div>
       )}
 
       {screen === 'fresh' && (
-        <>
+        <div class="ui">
           <Title name="fresh" text="Fill your needle" sub="This one starts a brand new piece." />
           <Panel>
+            <div class="row">
+              <b class="where">Cast on 12 stitches</b>
+            </div>
             <div class="tip">
-              <b>Cast on 12 stitches</b>
               Tie a slip knot, then add 11 more loops, like last time. Pip will wait.
             </div>
             <button
@@ -439,63 +441,72 @@ export function App() {
               They’re on
             </button>
           </Panel>
-        </>
+        </div>
       )}
 
       {(screen === 'learn' || screen === 'real') && (
-        <>
+        <div class="ui">
           <Title word name={`w_${moves[move].word ?? moves[move].key}`} text={moves[move].label} sub={moves[move].how} />
           <Panel>
-            {screen === 'real' && lesson.turnsWith && (
-              <p class="turn" aria-live="polite">
-                Row {n + 1}: {row.name === 'knit' ? 'knit this one' : 'purl this one'}
-              </p>
-            )}
-            <Choices label="The moves" items={moves.map((m) => m.label)} value={move} pick={tapMove} />
-            {screen === 'learn' ? (
-              <div class="row gap">
-                <div class="tally">
-                  <b>{tries}</b>of 3 tries
-                </div>
-                <button class="main" onClick={nowForReal}>
-                  {tries >= 3 ? 'Now for real' : 'Skip, I know this'}
+            <div class="row">
+              <b class="where" aria-live="polite">
+                {screen === 'learn' ? `Practice ${tries} of 3` : lesson.turnsWith ? `Row ${n + 1}: ${row.name === 'knit' ? 'knit this one' : 'purl this one'}` : countLine(lesson, n)}
+              </b>
+              {screen === 'learn' ? (
+                tries < 3 && (
+                  <button class="link" onClick={nowForReal} aria-label="Skip, I know this">
+                    Skip
+                  </button>
+                )
+              ) : (
+                <button class="link" aria-expanded={more} onClick={() => (ping(880), setMore(!more))}>
+                  {more ? 'Close' : 'Options'}
+                </button>
+              )}
+            </div>
+            {more && screen === 'real' ? (
+              <div class="options">
+                <button class="small" onClick={() => setPlaying(!playing)}>
+                  {playing ? 'Pause' : 'Play'}
+                </button>
+                <button class="small" onClick={() => (ping(880), setP({ ...p, pace: (p.pace + 1) % 3 }))} aria-label={`Speed: ${PACES[p.pace].name}`}>
+                  {PACES[p.pace].name}
+                </button>
+                <button
+                  class="small"
+                  disabled={n <= lesson.start}
+                  onClick={() => {
+                    ping(392);
+                    setP(P.takeOne(p, id));
+                    if (last || lesson.turnsWith) setMove(0);
+                  }}
+                  aria-label={`Take one ${lesson.one} off the count`}
+                >
+                  Undo
                 </button>
               </div>
             ) : (
-              <>
-                <div class="row gap">
-                  <button class="small" onClick={() => setPlaying(!playing)}>
-                    {playing ? 'Pause' : 'Play'}
-                  </button>
-                  <button class="small" onClick={() => (ping(880), setP({ ...p, pace: (p.pace + 1) % 3 }))}>
-                    Speed: {PACES[p.pace].name}
-                  </button>
-                  {n > lesson.start && (
-                    <button class="small" onClick={() => {
-                        ping(392);
-                        setP(P.takeOne(p, id));
-                        if (last || lesson.turnsWith) setMove(0);
-                      }} aria-label={`Take one ${lesson.one} off the count`}>
-                      Undo
-                    </button>
-                  )}
-                </div>
-                <div class="row gap">
-                  <div class="tally">
-                    <b>{n}</b>of {lesson.goal} {lesson.goal === 1 ? lesson.one : lesson.many}
-                  </div>
-                  <button class="main" onClick={made}>
-                    {last ? 'All done' : lesson.doneButton}
-                  </button>
-                </div>
-              </>
+              <Choices label="The moves" items={moves.map((m) => m.label)} value={move} pick={tapMove} />
+            )}
+            {screen === 'real' ? (
+              <button class="main" onClick={made}>
+                {last ? 'All done' : lesson.doneButton}
+              </button>
+            ) : tries < 3 ? (
+              <button class="main soft" onClick={() => tapMove((move + 1) % moves.length)}>
+                {`Next: ${moves[(move + 1) % moves.length].label.toLowerCase()}`}
+              </button>
+            ) : (
+              <button class="main" onClick={nowForReal}>
+                Now for real
+              </button>
             )}
           </Panel>
-        </>
+        </div>
       )}
 
       {screen === 'grow' && (
-        <>
+        <div class="ui">
           <Title {...(GIFTS[id] ?? { name: 'grow', text: 'Pip grew a little' })} sub={`${countLine(lesson, n)}, by your own hands.`} />
           <Panel>
             <Beads n={n} of={lesson.goal} label={countLine(lesson, n)} />
@@ -503,27 +514,29 @@ export function App() {
               {P.isFull(p, id) ? 'Check mine' : `On to ${lesson.one} ${n + 1}`}
             </button>
           </Panel>
-        </>
+        </div>
       )}
 
       {screen === 'check' && (
-        <>
+        <div class="ui">
           <Title name="check" text="Hold yours up to this" sub="Which one sounds most like it?" />
           <Panel>
+            <div class="row">
+              <b class="where">{lesson.check[pick].heading}</b>
+            </div>
             <Choices label="What yours looks like" items={lesson.check.map((c) => c.label)} value={pick} pick={(i) => (ping([784, 587, 659][i]), setPick(i))} />
             <div class="tip" aria-live="polite">
-              <b>{lesson.check[pick].heading}</b>
               {lesson.check[pick].tip}
             </div>
             <button class="main" onClick={celebrate}>
               {lesson.check[pick].ok ? 'Mine’s like that' : 'Fixed it'}
             </button>
           </Panel>
-        </>
+        </div>
       )}
 
       {screen === 'yay' && (
-        <>
+        <div class="ui">
           <Title name={lesson.yayTitle} text={{ slip: 'You tied a slip knot', cast: 'Twelve little stitches', knit: 'You really knitted that', off: 'You made a real thing', purl: 'Smooth as satin' }[id]} sub={lesson.yayLine} />
           <Panel>
             <label class="main soft">
@@ -543,7 +556,7 @@ export function App() {
               {next ? `Next: ${next.name.toLowerCase()}` : 'Back to Pip'}
             </button>
           </Panel>
-        </>
+        </div>
       )}
 
       {screen === 'makes' && <Makes />}

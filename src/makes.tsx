@@ -38,7 +38,7 @@ export function Makes() {
   };
 
   return (
-    <>
+    <div class="ui">
       <Title name="makes" text="Things you made" sub="They stay on this device, just for you." />
       <div class="makes">
         {failed && <p class="empty">This browser won’t let Pip open your photos. Private browsing can cause that.</p>}
@@ -69,6 +69,6 @@ export function Makes() {
           </figure>
         ))}
       </div>
-    </>
+    </div>
   );
 }
