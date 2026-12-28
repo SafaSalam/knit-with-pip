@@ -12,6 +12,8 @@ mkdirSync('e2e/shots', { recursive: true });
 // Pass part of a size, such as 667, to check only that one.
 const SIZES = [[320, 568], [360, 640], [375, 667], [390, 844], [430, 932], [600, 960], [768, 1024], [667, 375], [844, 390], [1024, 768], [1280, 640], [1440, 900], [1920, 950]].filter(([w, h]) => !process.argv[2] || `${w}x${h}`.includes(process.argv[2]));
 const server = await preview({ preview: { port: 4181 }, logLevel: 'error' });
+// Its own address, so two of these can run side by side.
+const url = server.resolvedUrls.local[0];
 const browser = await pw.chromium.launch();
 const all = ['slip', 'cast', 'knit', 'off', 'purl'];
 const save = (count, done) => JSON.stringify({ v: 1, count, done: Object.fromEntries(all.map((k) => [k, done.includes(k)])), gathered: done.length > 0, sound: false, pace: 2 });
@@ -38,7 +40,7 @@ await Promise.all(
       await page.addInitScript((s) => localStorage.setItem('knit-with-pip', s), saved);
       const at = `${width}x${height} ${name}`;
       try {
-        await page.goto('http://localhost:4181/');
+        await page.goto(url);
         await steps(page);
         await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth));
         await page.waitForTimeout(250);
