@@ -3,7 +3,7 @@
   --cherry: #7a1437;
   --blush: #ffeeed;
   --milk: #fffaf9;
-  --satin: #de9aa0;
+  --wall: #f9c3cd;
   /* stepped corners, so boxes look drawn in pixels */
   --notch: polygon(
     0 12px, 4px 12px, 4px 4px, 12px 4px, 12px 0,
@@ -14,14 +14,13 @@
 }
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; margin: 0; }
-body { background: var(--satin); color: var(--wine); font: 400 22px/1.1 'Jersey 15', monospace; -webkit-tap-highlight-color: transparent; }
+body { background: var(--wall); color: var(--wine); font: 400 22px/1.1 'Jersey 15', monospace; -webkit-tap-highlight-color: transparent; }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 b { font-weight: 400; display: block; }
 img { image-rendering: pixelated; }
 h1:focus { outline: none; }
 
-.stage { position: relative; height: 100vh; height: 100dvh; --edge: 20px; overflow: hidden; background: var(--satin); }
-.stage.on-makes { background: #cdc0ee; }
+.stage { position: relative; height: 100vh; height: 100dvh; --edge: 20px; overflow: hidden; background: var(--wall); }
 .scene { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform-origin: 0 0; transform: var(--fit); }
 .strip { position: absolute; overflow: hidden; }
 .strip img { display: block; max-width: none; }
@@ -76,7 +75,7 @@ label.main input { position: absolute; inset: 0; opacity: 0; cursor: pointer; fo
 .tip { font-size: 20px; }
 .on-check .tip { min-height: 66px; }
 
-.boop { position: absolute; left: 20px; top: 312px; width: 370px; height: 240px; }
+.boop { position: absolute; left: 54px; top: 324px; width: 300px; height: 216px; }
 .boop span { display: block; width: 100%; height: 100%; }
 .bubble { position: absolute; left: 50%; top: 28.5%; width: max-content; max-width: 270px; padding: 11px 18px; background: var(--milk); clip-path: var(--notch); opacity: 0; transform: translateX(-50%) scale(0.6); transition: opacity 0.15s steps(2), transform 0.3s steps(4); pointer-events: none; }
 .bubble.show { opacity: 1; transform: translateX(-50%); }
@@ -96,11 +95,11 @@ label.main input { position: absolute; inset: 0; opacity: 0; cursor: pointer; fo
 .loop12 { animation: run 1.32s steps(12) infinite; }
 .loop8 { animation: run 1.04s steps(8) infinite; }
 .once8 { animation: once 0.84s steps(7) both; }
-.peek { animation: peek 6.6s step-end infinite; }
+.blink { animation: blink 5.3s step-end infinite; }
 .burst { opacity: 0; animation: burst 0.7s step-end; }
 @keyframes run { to { transform: translateX(-100%); } }
 @keyframes once { to { transform: translateX(-87.5%); } }
-@keyframes peek { 0% { opacity: 0; } 62% { opacity: 1; } 84% { opacity: 0; } 87% { opacity: 1; } 97% { opacity: 0; } }
+@keyframes blink { 0% { opacity: 0; } 58% { opacity: 1; } 61% { opacity: 0; } 94% { opacity: 1; } 97% { opacity: 0; } }
 @keyframes hop { 50% { transform: translateY(-4px); } }
 @keyframes burst { 0% { opacity: 1; transform: scale(0.5); } 30% { opacity: 1; transform: scale(1.4); } 60% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes drop { to { transform: translate(16px, 110vh); } }
@@ -139,8 +138,8 @@ label.main input { position: absolute; inset: 0; opacity: 0; cursor: pointer; fo
   .on-check .tip { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .loop12, .loop8, .peek, .halo, .burst { animation: none; }
-  .peek { opacity: 0; }
+  .loop12, .loop8, .blink, .halo, .burst { animation: none; }
+  .blink { opacity: 0; }
   .once8 { animation: none; transform: translateX(-87.5%); }
   .rain { display: none; }
 }

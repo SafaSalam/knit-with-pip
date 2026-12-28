@@ -16,7 +16,7 @@ const PACES = [
   { name: 'snail', ms: 3000 },
 ];
 
-const SAYINGS = ['Boop received!', 'I’m going as fast as I can', 'Slow is a speed', 'Is that yarn for me?', 'My pearls are real, by the way', 'One more row? Please?'];
+const SAYINGS = ['Boop received!', 'I’m going as fast as I can', 'Slow is a speed', 'Is that yarn for me?', 'I’m crocheted, you know', 'One more row? Please?'];
 
 const THINGS = [
   { key: 'yarn', name: 'Chunky yarn', note: 'any colour' },
@@ -276,7 +276,8 @@ export function App() {
 
   const pip = screen === 'home' || screen === 'grow' || screen === 'yay';
   const crown = stage >= P.CROWN_STAGE;
-  const awake = !!say || screen === 'grow' || screen === 'yay';
+  /** Closed smiley eyes. The rest of the time Pip just blinks. */
+  const happy = !!say || screen === 'grow' || screen === 'yay';
   const all = got.length === THINGS.length;
   const started = P.isStarted(p, id) && !(P.isFull(p, id) && p.done[id]);
 
@@ -286,11 +287,11 @@ export function App() {
         {pip && (
           <>
             <Strip name="home" wide={wide} frames={12} />
-            <Strip name={`shell${Math.min(stage, 10)}`} frames={12} at={[48, 291, 252, 249]} hidden={stage >= P.TOP_STAGE} />
-            {stage >= P.FRIEND_STAGE && <Strip name="friend" frames={12} at={[108, 432, 282, 204]} />}
-            {crown && <Strip name="crown" frames={12} at={[294, 279, 96, 153]} />}
-            <div class={awake ? '' : 'peek'}>
-              <Strip name={crown ? 'crowneye' : 'eye'} frames={12} at={[294, 279, 96, 153]} />
+            <Strip name={`shell${Math.min(stage, 10)}`} frames={12} at={[36, 258, 252, 294]} hidden={stage >= P.TOP_STAGE} />
+            {stage >= P.FRIEND_STAGE && <Strip name="friend" frames={12} at={[222, 450, 168, 186]} />}
+            {crown && <Strip name="crown" frames={12} at={[222, 288, 150, 120]} />}
+            <div class={happy ? '' : 'blink'}>
+              <Strip name="blink" frames={12} at={[222, 288, 150, 168]} />
             </div>
           </>
         )}
