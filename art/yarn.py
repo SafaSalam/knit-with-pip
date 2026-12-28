@@ -23,9 +23,10 @@ def needle(a,b,tip,m=gold,r=NR):
     a,b=np.array(a,float),np.array(b,float);d=(b-a)/np.linalg.norm(b-a);L=np.linalg.norm(b-a)
     s=[0,(L-tip)*.33,(L-tip)*.66,L-tip,L-tip*.6,L-tip*.25,L-tip*.05,L]
     return tube([a+d*q for q in s],r,m,rad=[1,1,1,1,.82,.42,.2,.12],kind='POLY')
+WIDE=int(os.environ.get('WIDE','0'))
 def satinfloor(back):
-    nx,nz=300,420;v=[]
-    for x in np.linspace(-6,6,nx):
+    nx,nz=(900 if WIDE else 300),420;v=[]
+    for x in np.linspace(*((-18,18) if WIDE else (-6,6)),nx):
         for z in np.linspace(-9,9,nz):
             n1=noise.noise(Vector((x*.3,z*.22,2.7)));p=x*1.5+z*.55+2.4*n1
             v.append((x,back-((.5+.5*math.sin(p*1.7))**2*.75+.18*math.sin(p*4+2*n1)),z))
@@ -99,8 +100,17 @@ sc.render.engine='CYCLES';sc.cycles.samples=SMP;sc.cycles.use_denoising=True;sc.
 sc.render.resolution_x=W;sc.render.resolution_y=round(W*844/390)
 sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - High Contrast';sc.view_settings.exposure=.1
 
+if WIDE: sc.render.resolution_x=WIDE;cam.lens*=130/WIDE;cam.dof.aperture_fstop*=130/WIDE
 sc.render.image_settings.file_format='PNG';sc.render.filter_size=1.0;sc.cycles.seed=3;TP=2*math.pi
 FR=[int(q) for q in A[5].split(',')]
+tube0=tube
+def tube(p,r,m,*a,**kw):
+    if WIDE and m is new and r==YR and not a and not kw and len(p)>30 or WIDE and m is new and len(p)==5:
+        p=[np.array(q,float) for q in p];ends=what in('stitch','purl') or p[-1][0]>1.2
+        if ends:
+            d=p[-1]-p[-min(6,len(p)-1)-0];d=d/np.linalg.norm(d);d[2]*=.45;p=p+[p[-1]+d*q for q in(.8,2.2,4.5,8,12)]
+        p=[tuple(q) for q in p]
+    return tube0(p,r,m,*a,**kw)
 def shot(i): sc.render.filepath=out%i;bpy.ops.render.render(write_still=True)
 def rs(p,n=44):
     p=np.array(p,float)
