@@ -8,13 +8,16 @@ export default defineConfig({
     preact(),
     VitePWA({
       registerType: 'autoUpdate',
-      workbox: { globPatterns: ['**/*.{js,css,html,webp,png,woff2}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,webp,png,woff2}'],
+        globIgnores: ['assets/wide-*'],
+        runtimeCaching: [{ urlPattern: /\/assets\/wide-/, handler: 'CacheFirst', options: { cacheName: 'wide' } }],
+      },
       manifest: {
         name: 'Knit with Pip',
         short_name: 'Pip',
         description: 'Learn to knit with real yarn.',
         display: 'standalone',
-        orientation: 'portrait',
         background_color: '#de9aa0',
         theme_color: '#de9aa0',
         icons: [
@@ -25,5 +28,12 @@ export default defineConfig({
       },
     }),
   ],
-  build: { assetsInlineLimit: 0 },
+  build: {
+    assetsInlineLimit: 0,
+    rollupOptions: {
+      output: {
+        assetFileNames: (a) => (a.originalFileNames[0]?.includes('art/wide/') ? 'assets/wide-[name]-[hash][extname]' : 'assets/[name]-[hash][extname]'),
+      },
+    },
+  },
 });

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { LATER, LESSONS, lessonById, rowMoves, type Lesson, type LessonId } from './lessons';
+import { preload } from './art';
+import { isWide, sceneFit } from './fit';
 import * as P from './progress';
 import { fanfare, moveNote, ping, run, setSound } from './sound';
 import { addPhoto } from './photos';
@@ -59,22 +61,25 @@ function useAwake(on: boolean) {
   }, [on]);
 }
 
-/** Fits the 390 by 844 scenes to any screen, keeping Pip clear of the bottom panel. */
-function useSceneFit() {
+/** Fills the window with the scene, using the wide pictures when the window is wider than a phone. */
+function useSceneFit(screen: Screen) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  const [wide, setWide] = useState(() => isWide(innerWidth, innerHeight));
+  useLayoutEffect(() => {
     const el = ref.current!;
     const fit = () => {
       const { clientWidth: w, clientHeight: h } = el;
-      const s = Math.max(w / 390, h / 844);
-      el.style.setProperty('--fit', `translate(${(w - 390 * s) / 2}px, ${(h - 844 * s) * 0.62}px) scale(${s})`);
+      const f = sceneFit(w, h, screen === 'gather');
+      el.style.setProperty('--fit', `translate(${f.x}px, ${f.y}px) scale(${f.s})`);
+      el.style.setProperty('--tag', `${Math.max(1, 0.85 / f.s)}`);
+      setWide(isWide(w, h));
     };
     fit();
     const o = new ResizeObserver(fit);
     o.observe(el);
     return () => o.disconnect();
-  }, []);
-  return ref;
+  }, [screen]);
+  return { ref, wide };
 }
 
 export function App() {
@@ -94,7 +99,8 @@ export function App() {
   const boops = useRef(0);
   const lastMove = useRef(-1);
   const sayTimer = useRef(0);
-  const stageRef = useSceneFit();
+  const { ref: stageRef, wide } = useSceneFit(screen);
+  useEffect(() => preload(wide), [wide]);
   const lesson = lessonById(id);
   const n = p.count[id];
   // The closing move waits until there is one stitch left, then it is the only one that matters.
@@ -278,7 +284,7 @@ export function App() {
       <div class="scene">
         {pip && (
           <>
-            <Strip name="home" frames={12} />
+            <Strip name="home" wide={wide} frames={12} />
             <Strip name={`shell${Math.min(stage, 10)}`} frames={12} at={[48, 291, 252, 249]} hidden={stage >= P.TOP_STAGE} />
             {stage >= P.FRIEND_STAGE && <Strip name="friend" frames={12} at={[108, 432, 282, 204]} />}
             {crown && <Strip name="crown" frames={12} at={[294, 279, 96, 153]} />}
@@ -287,10 +293,10 @@ export function App() {
             </div>
           </>
         )}
-        {screen === 'gather' && <Strip name="gather" frames={8} />}
-        {screen === 'fresh' && <Strip name="hug" frames={8} mode="once" />}
-        {(screen === 'learn' || screen === 'real') && <Strip key={`${id}${move}-${tick}`} name={moves[move].key} frames={8} mode="once" />}
-        {screen === 'check' && <Strip key={lesson.check[pick].strip} name={lesson.check[pick].strip} frames={8} mode={LOOPS.includes(lesson.check[pick].strip) ? 'loop' : 'once'} />}
+        {screen === 'gather' && <Strip name="gather" wide={wide} frames={8} />}
+        {screen === 'fresh' && <Strip name="hug" wide={wide} frames={8} mode="once" />}
+        {(screen === 'learn' || screen === 'real') && <Strip key={`${id}${move}-${tick}`} name={moves[move].key} wide={wide} frames={8} mode="once" />}
+        {screen === 'check' && <Strip key={lesson.check[pick].strip} name={lesson.check[pick].strip} wide={wide} frames={8} mode={LOOPS.includes(lesson.check[pick].strip) ? 'loop' : 'once'} />}
         {screen !== 'makes' && <Sparkles />}
         {screen === 'grow' && <Burst />}
         {pip && (

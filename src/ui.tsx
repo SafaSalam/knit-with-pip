@@ -1,13 +1,14 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { art } from './art';
+import { WIDE_AT } from './fit';
 
 /** A row of animation frames shown one at a time, in scene coordinates (390 by 844). */
-export function Strip(p: { name: string; frames: number; at?: [number, number, number, number]; mode?: 'loop' | 'once'; hidden?: boolean }) {
-  const [x, y, w, h] = p.at ?? [0, 0, 390, 846];
+export function Strip(p: { name: string; frames: number; at?: [number, number, number, number]; mode?: 'loop' | 'once'; hidden?: boolean; wide?: boolean }) {
+  const [x, y, w, h] = p.at ?? (p.wide ? WIDE_AT : [0, 0, 390, 846]);
   return (
     <div class="strip" style={{ left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, opacity: p.hidden ? 0 : 1 }}>
-      <img src={art[p.name]} alt="" class={`${p.mode ?? 'loop'}${p.frames}`} style={{ width: `${w * p.frames}px`, height: `${h}px` }} />
+      <img src={art[p.wide ? `wide/${p.name}` : p.name]} alt="" class={`${p.mode ?? 'loop'}${p.frames}`} style={{ width: `${w * p.frames}px`, height: `${h}px` }} />
     </div>
   );
 }

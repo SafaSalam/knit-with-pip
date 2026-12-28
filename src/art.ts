@@ -1,18 +1,35 @@
-/** Every picture in src/art, by file name. */
-const files = import.meta.glob<string>('./art/*.{webp,png}', { eager: true, query: '?url', import: 'default' });
+/** Every picture in src/art, by file name. Wide ones start with `wide/`. */
+const files = import.meta.glob<string>('./art/**/*.{webp,png}', { eager: true, query: '?url', import: 'default' });
 
 export const art: Record<string, string> = Object.fromEntries(
-  Object.entries(files).map(([path, url]) => [path.replace(/^.*\/|\.\w+$/g, ''), url]),
+  Object.entries(files).map(([path, url]) => [path.replace(/^\.\/art\/|\.\w+$/g, ''), url]),
 );
 
-const held: HTMLImageElement[] = [];
+const held = new Map<string, HTMLImageElement>();
 
-/** Fetch everything early so a move never flashes blank the first time. */
-export function preload(): void {
-  for (const url of Object.values(art)) {
+/** Fetch what this window size needs early, so a move never flashes blank the first time. */
+export function preload(wide: boolean): void {
+  const names = Object.keys(art).filter((n) => (n.startsWith('wide/') ? wide : !wide || !art[`wide/${n}`]));
+  for (const n of names) {
+    if (held.has(n)) continue;
     const img = new Image();
-    img.src = url;
-    held.push(img);
+    img.src = art[n];
+    held.set(n, img);
+  }
+  if (wide) void keepWide();
+}
+
+/** Phones never need the wide pictures, so they are only kept for offline use on windows that do. */
+async function keepWide(): Promise<void> {
+  if (!('caches' in globalThis)) return;
+  try {
+    const urls = Object.keys(art).filter((n) => n.startsWith('wide/')).map((n) => new URL(art[n], location.href).href);
+    const cache = await caches.open('wide');
+    const kept = (await cache.keys()).map((r) => r.url);
+    await Promise.all(kept.filter((u) => !urls.includes(u)).map((u) => cache.delete(u)));
+    await Promise.all(urls.filter((u) => !kept.includes(u)).map((u) => cache.add(u)));
+  } catch {
+    // No room or no network. They still load normally.
   }
 }
 
