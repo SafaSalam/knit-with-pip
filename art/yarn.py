@@ -24,16 +24,16 @@ def needle(a,b,tip,m=gold,r=NR):
     s=[0,(L-tip)*.33,(L-tip)*.66,L-tip,L-tip*.6,L-tip*.25,L-tip*.05,L]
     return tube([a+d*q for q in s],r,m,rad=[1,1,1,1,.82,.42,.2,.12],kind='POLY')
 WIDE=int(os.environ.get('WIDE','0'))
-def satinfloor(back):
-    nx,nz=(900 if WIDE else 300),420;v=[]
-    for x in np.linspace(*((-18,18) if WIDE else (-6,6)),nx):
-        for z in np.linspace(-9,9,nz):
-            n1=noise.noise(Vector((x*.3,z*.22,2.7)));p=x*1.5+z*.55+2.4*n1
-            v.append((x,back-((.5+.5*math.sin(p*1.7))**2*.75+.18*math.sin(p*4+2*n1)),z))
-    mesh('d',v,grid(nx,nz),satin)
+def wallpaper(back):  # the same striped wall Pip's room has, kept pale so the yarn stands out
+    def hexl(h): return tuple((int(h[q:q+2],16)/255)**2.2 for q in(1,3,5))
+    a=mat('wall',hexl('#ffb3c4'),.95);b=mat('stripe',hexl('#ffbfce'),.95)
+    for m_ in(a,b):  # a little glow of its own keeps the corners from going grey
+        e=m_.node_tree.nodes['Principled BSDF'];e.inputs['Emission Color'].default_value=e.inputs['Base Color'].default_value;e.inputs['Emission Strength'].default_value=.55
+    mesh('d',[(-20,back,-11),(20,back,-11),(20,back,11),(-20,back,11)],[(0,1,2,3)],a)
+    for q in range(-26,27): mesh('d',[(q*.95-.23,back-.012,-11),(q*.95+.23,back-.012,-11),(q*.95+.23,back-.012,11),(q*.95-.23,back-.012,11)],[(0,1,2,3)],b)
 n=7;SM=-1 if what=='smoothb' else 1
 if what in('stitch','purl'):
-    satinfloor(3.0);rows=9
+    wallpaper(3.0);rows=9
     for j in range(rows): row(n,-H*1.0*(rows-j)-.50,1 if j%2 else -1,x0=-P*n)
     xs=-P*.5   # first stitch centre (rightmost)
     def loop(cx,m=yarn,top=0,w=.13,base=-.80,rr=None):
@@ -44,9 +44,9 @@ if what in('stitch','purl'):
     pass
     cam_t=(-.38,0,-.42);dist=11;width=2.75
 if what in('slip','cast','off'):
-    satinfloor(3.0);cam_t=(-.38,0,-.42);dist=11;width=2.75
+    wallpaper(3.0);cam_t=(-.38,0,-.42);dist=11;width=2.75
 elif what in('ridges','hole','wide','edge','pucker','smooth','bump','smoothb'):
-    satinfloor(1.25);rows=11;n=7
+    wallpaper(1.25);rows=11;n=7
     def warp(p):
         x,y,z=p
         if what=='hole':
@@ -66,7 +66,7 @@ def ar(loc,size,e,c):
     d=bpy.data.lights.new('a','AREA');d.size=size;d.energy=e;d.color=c;o=bpy.data.objects.new('a',d);o.location=loc;o.rotation_euler=(-Vector(loc)).to_track_quat('-Z','Y').to_euler();col.objects.link(o)
 if what=='gather':
     yarn=mat('yg',S['k1'],.8,Sheen_Weight=.7);bump(yarn,130,.4,.006)
-    satinfloor(1.3)
+    wallpaper(1.3)
     c=np.array([-1.27,.15,.62]);R=.62;ball(c,R*.93,yarn)
     for w_ in range(17):
         ax=Vector(np.random.normal(size=3)).normalized();e1=ax.orthogonal().normalized();e2=ax.cross(e1)
@@ -287,7 +287,7 @@ elif what=='stitch':
         o=frame(f);shot(f)
         for q in o:bpy.data.objects.remove(q)
 else:
-    ob=[o for o in bpy.data.objects if o.type in('MESH','CURVE') and o.name!='d']
+    ob=[o for o in bpy.data.objects if o.type in('MESH','CURVE') and o.name.split('.')[0]!='d']
     bpy.context.view_layer.update();dg=bpy.context.evaluated_depsgraph_get();G=[]
     for o in ob:
         me=bpy.data.meshes.new_from_object(o.evaluated_get(dg));me.transform(o.matrix_world);c=np.empty(len(me.vertices)*3,'f');me.vertices.foreach_get('co',c);c=c.reshape(-1,3)
