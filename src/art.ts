@@ -52,12 +52,21 @@ export function retryPictures(): void {
   );
 }
 
-/** The same, for pictures that are painted on a canvas instead of shown on the page. */
+/** A picture that has already arrived, so it can be painted without waiting. */
+export function ready(name: string): HTMLImageElement | undefined {
+  const img = held.get(name);
+  return img?.complete && img.naturalWidth ? img : undefined;
+}
+
+/** The same retries, for pictures that are painted on a canvas instead of shown on the page. */
 export function load(name: string): Promise<HTMLImageElement> {
   return new Promise((done, fail) => {
     const img = new Image();
     let n = 0;
-    img.onload = () => done(img);
+    img.onload = () => {
+      held.set(name, img);
+      done(img);
+    };
     img.onerror = () => (n === 3 ? fail(new Error(`No picture: ${name}`)) : void retry(img, ++n));
     img.src = art[name];
   });

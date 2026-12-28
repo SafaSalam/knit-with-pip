@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
-import { art, load } from './art';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { art, load, ready } from './art';
 import sheetList from './art/sheets.json';
 import { WIDE_AT } from './fit';
 
@@ -15,37 +15,40 @@ export function Play({ name, wide, again }: { name: string; wide: boolean; again
   const ref = useRef<HTMLCanvasElement>(null);
   const file = wide ? `wide/${name}` : name;
   const [x, y, w, h, frames, across] = sheets[file];
-  useEffect(() => {
+  useLayoutEffect(() => {
     let over = false;
     let next = 0;
     const el = ref.current!;
     delete el.dataset.ready;
-    load(file).then(
-      (img) => {
+    const paint = (img: HTMLImageElement) => {
+      if (over) return;
+      const fw = img.naturalWidth / across;
+      const fh = img.naturalHeight / Math.ceil(frames / across);
+      el.width = fw;
+      el.height = fh;
+      const g = el.getContext('2d')!;
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const begin = performance.now();
+      let shown = -1;
+      const draw = () => {
         if (over) return;
-        const fw = img.naturalWidth / across;
-        const fh = img.naturalHeight / Math.ceil(frames / across);
-        el.width = fw;
-        el.height = fh;
-        const g = el.getContext('2d')!;
-        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const begin = performance.now();
-        let shown = -1;
-        const draw = () => {
-          if (over) return;
-          const f = still ? frames - 1 : Math.min(frames - 1, Math.floor(((performance.now() - begin) / MOVE_MS) * frames));
-          if (f !== shown) {
-            g.clearRect(0, 0, fw, fh);
-            g.drawImage(img, (f % across) * fw, Math.floor(f / across) * fh, fw, fh, 0, 0, fw, fh);
-            shown = f;
-            el.dataset.ready = String(f);
-          }
-          if (f < frames - 1) next = requestAnimationFrame(draw);
-        };
-        draw();
-      },
-      () => {}, // The words still explain the move.
-    );
+        const f = still ? frames - 1 : Math.min(frames - 1, Math.floor(((performance.now() - begin) / MOVE_MS) * frames));
+        if (f !== shown) {
+          g.clearRect(0, 0, fw, fh);
+          g.drawImage(img, (f % across) * fw, Math.floor(f / across) * fh, fw, fh, 0, 0, fw, fh);
+          shown = f;
+          el.dataset.ready = String(f);
+        }
+        if (f < frames - 1) next = requestAnimationFrame(draw);
+      };
+      draw();
+    };
+    const img = ready(file);
+    if (img) paint(img);
+    else {
+      el.width = el.width; // Wipe the last move instead of stretching it to the new shape.
+      load(file).then(paint, () => {}); // Without it, the words still explain the move.
+    }
     return () => {
       over = true;
       cancelAnimationFrame(next);
