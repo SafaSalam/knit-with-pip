@@ -42,27 +42,22 @@ await Promise.all(
       try {
         await page.goto(url);
         await steps(page);
-        await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth));
+        await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth) && [...document.querySelectorAll('canvas')].every((c) => c.dataset.ready));
         await page.waitForTimeout(250);
         const found = await page.evaluate(() => {
           const out = [];
-          // Lettering has clear space around it, so measure only the ink.
+          // A line of lettering has clear space above and below it, so measure closer to the ink.
           const box = (e) => {
-            const r = e.getBoundingClientRect();
-            if (!e.matches('.title img')) return r;
-            const c = Object.assign(document.createElement('canvas'), { width: e.naturalWidth, height: e.naturalHeight });
-            const g = c.getContext('2d');
-            g.drawImage(e, 0, 0);
-            const d = g.getImageData(0, 0, c.width, c.height).data;
-            const xs = [], ys = [];
-            for (let i = 3; i < d.length; i += 4) if (d[i]) xs.push((i >> 2) % c.width), ys.push(((i >> 2) / c.width) | 0);
-            const k = r.width / c.width;
-            const [l, t, rr, b] = [Math.min(...xs), Math.min(...ys), Math.max(...xs) + 1, Math.max(...ys) + 1].map((v) => v * k);
-            return { left: r.left + l, top: r.top + t, right: r.left + rr, bottom: r.top + b, width: rr - l };
+            if (!e.matches('h1')) return e.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(e);
+            const r = range.getBoundingClientRect();
+            const px = parseFloat(getComputedStyle(e).fontSize) * 0.18;
+            return { left: r.left, top: r.top + px, right: r.right, bottom: r.bottom - px, width: r.width };
           };
           const label = (e) => (e.getAttribute('aria-label') || e.innerText || e.className || 'Title').trim().replace(/\s+/g, ' ').slice(0, 24);
           const shown = (e) => box(e).width > 0 && getComputedStyle(e).opacity !== '0';
-          const parts = [...document.querySelectorAll('.icon, .panel button:not(.choices button), .panel label, .choices button, .where, .choices small, .tip, .title h1 img, .title p, .turn, .lesson-name, .beads, .lessons > *')].filter(shown);
+          const parts = [...document.querySelectorAll('.icon, .panel button:not(.choices button), .panel label, .choices button, .where, .choices small, .tip, .title h1, .title p, .turn, .lesson-name, .beads, .lessons > *')].filter(shown);
           for (const [i, a] of parts.entries()) {
             const r = box(a);
             if (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) out.push(`${label(a)} is off the screen`);
@@ -75,7 +70,7 @@ await Promise.all(
             }
           }
           for (const e of document.querySelectorAll('.choices button, .small, .main')) if (e.scrollWidth > e.clientWidth + 1) out.push(`${label(e)} does not fit its button`);
-          const strips = [...document.querySelectorAll('.strip')].map(box);
+          const strips = [...document.querySelectorAll('.room')].map(box);
           if (strips.length && (Math.min(...strips.map((s) => s.left)) > 1 || Math.max(...strips.map((s) => s.right)) < innerWidth - 1 || Math.min(...strips.map((s) => s.top)) > 1 || Math.max(...strips.map((s) => s.bottom)) < innerHeight - 1)) out.push('the picture leaves a gap');
           return out;
         });

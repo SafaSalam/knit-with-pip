@@ -24,7 +24,7 @@ page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
 page.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
 
 const press = (name, exact = false) => page.getByRole('button', { name, exact }).click();
-const title = () => page.locator('h1 img').getAttribute('alt');
+const title = () => page.locator('h1').innerText();
 const shot = (n) => page.screenshot({ path: `e2e/shots/${n}.png` });
 const shell = () => page.locator('.scene img[src*="shell"]').getAttribute('src').then((s) => +s.match(/shell(\d+)/)[1]);
 
@@ -32,9 +32,9 @@ try {
   // One picture fails the first few times, as a busy server might
   const flaky = await ctx.newPage();
   let fails = 0;
-  await flaky.route(/t_home-/, (r) => (fails++ < 2 ? r.fulfill({ status: 503 }) : r.continue()));
+  await flaky.route(/room-/, (r) => (fails++ < 2 ? r.fulfill({ status: 503 }) : r.continue()));
   await flaky.goto(url);
-  await flaky.waitForFunction(() => document.querySelector('.title img')?.naturalWidth > 0);
+  await flaky.waitForFunction(() => document.querySelector('.room')?.naturalWidth > 0);
   await flaky.close();
 
   await page.goto(url);

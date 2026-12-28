@@ -26,7 +26,8 @@ try {
   await page.waitForTimeout(500);
   const broken = await page.evaluate(() => [...document.images].filter((i) => !i.naturalWidth).map((i) => i.src));
   assert.deepEqual(broken, []);
-  assert.equal(await page.locator('h1 img').getAttribute('alt'), 'Find these for real');
+  await page.locator('canvas[data-ready]').waitFor({ timeout: 8000 });
+  assert.equal(await page.locator('h1').innerText(), 'Find these for real');
   console.log(wide ? 'Works offline on a laptop.' : 'Works offline.');
 } catch (e) {
   console.error(e.message);
