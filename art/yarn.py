@@ -24,13 +24,7 @@ def needle(a,b,tip,m=gold,r=NR):
     s=[0,(L-tip)*.33,(L-tip)*.66,L-tip,L-tip*.6,L-tip*.25,L-tip*.05,L]
     return tube([a+d*q for q in s],r,m,rad=[1,1,1,1,.82,.42,.2,.12],kind='POLY')
 WIDE=int(os.environ.get('WIDE','0'))
-def wallpaper(back):  # the same striped wall Pip's room has, kept pale so the yarn stands out
-    def hexl(h): return tuple((int(h[q:q+2],16)/255)**2.2 for q in(1,3,5))
-    a=mat('wall',hexl('#ffb3c4'),.95);b=mat('stripe',hexl('#ffbfce'),.95)
-    for m_ in(a,b):  # a little glow of its own keeps the corners from going grey
-        e=m_.node_tree.nodes['Principled BSDF'];e.inputs['Emission Color'].default_value=e.inputs['Base Color'].default_value;e.inputs['Emission Strength'].default_value=.55
-    mesh('d',[(-20,back,-11),(20,back,-11),(20,back,11),(-20,back,11)],[(0,1,2,3)],a)
-    for q in range(-26,27): mesh('d',[(q*.95-.23,back-.012,-11),(q*.95+.23,back-.012,-11),(q*.95+.23,back-.012,11),(q*.95-.23,back-.012,11)],[(0,1,2,3)],b)
+def wallpaper(back): pass  # the app paints the wall itself
 n=7;SM=-1 if what=='smoothb' else 1
 if what in('stitch','purl'):
     wallpaper(3.0);rows=9
@@ -97,7 +91,8 @@ sc.render.resolution_x=W;sc.render.resolution_y=round(W*844/390)
 sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - High Contrast';sc.view_settings.exposure=.1
 
 if WIDE: sc.render.resolution_x=WIDE;cam.lens*=130/WIDE;cam.dof.aperture_fstop*=130/WIDE
-sc.render.image_settings.file_format='PNG';sc.render.filter_size=1.0;sc.cycles.seed=3;TP=2*math.pi
+sc.render.film_transparent=True;sc.render.image_settings.color_mode='RGBA';sc.render.resolution_percentage=100;ZZ=int(os.environ.get('ZOOM','1'));sc.render.resolution_x*=ZZ;sc.render.resolution_y*=ZZ;sc.render.image_settings.file_format='PNG';sc.render.filter_size=1.0;sc.cycles.seed=3;TP=2*math.pi
+FPM=int(os.environ.get('FPM','8'))
 FR=[int(q) for q in A[5].split(',')]
 tube0=tube
 def tube(p,r,m,*a,**kw):
@@ -135,7 +130,7 @@ if what=='slip':
     K6=K4.copy();K6[14]=(X0-.02,.12,-.42);K6[15]=(X0-.03,nr*1.08,nz);K6[16]=(X0,0,nz+nr*1.12);K6[17]=(X0+.03,-nr*1.08,nz);K6[18]=(X0+.02,-.10,-.42)
     Ks=[K0,K1,K2,K3,K4]
     def frame(f):
-        mv,t=f//8,(f%8+1)/8
+        mv,t=f//FPM,(f%FPM+1)/FPM
         if mv<4: K=Ks[mv]*(1-ez(t))+Ks[mv+1]*ez(t);o=[]
         else:
             a,b=cl(t/.45),cl((t-.7)/.3);K=(K4*(1-a)+K5*a)*(1-b)+K6*b;tip=-2.6+3.0*cl((t-.15)/.6);o=[needle((tip-9,0,nz),(tip,0,nz),.62)]
@@ -159,7 +154,7 @@ elif what=='cast':
     P0=np.array(P0)
     def st(c,rad,th): return np.array([(min(-.44,c[0]-rad),-.02,nz-.31)]+hitch(c,rad,th)+end(c,rad))
     def frame(f):
-        mv,t=f//8,(f%8+1)/8
+        mv,t=f//FPM,(f%FPM+1)/FPM
         cA=(.52,0,nz+.02)
         if mv==0: K=P0*(1-ez(t))+st(cA,.34,0)*ez(t)
         elif mv==1:
@@ -178,8 +173,8 @@ elif what=='off':
         return arr([(cx+w*1.7,.10,base),(cx+w*1.05+.2*(tx-cx),-.02+.2*ty,base+.16),(tx+w,ty-rr*.95,tz-.24),(tx+w*.85,ty-rr*1.12,tz-.02),(tx+w*.45,ty-rr*.72,tz+rr*.85),(tx,ty,tz+rr*1.15),(tx-w*.45,ty+rr*.72,tz+rr*.85),(tx-w*.85,ty+rr*1.12,tz-.02),(tx-w,ty+rr*.95,tz-.24),(cx-w*1.05+.2*(tx-cx),.02+.2*ty,base+.16),(cx-w*1.7,.10,base)])
     def drop(cx):
         b=cx-P;return arr([(cx+.1,.1,-.8),(cx,-.1,-.62),(cx-.2,-.24,-.5),(b,-.24,-.46),(b-.15,-.14,-.46),(b-.19,0,-.46),(b-.15,.14,-.46),(b,.22,-.46),(cx-.2,.2,-.5),(cx,.1,-.62),(cx-.1,.1,-.8)])
-    fin=min(int(q) for q in A[5].split(','))>=24
-    assert fin or max(int(q) for q in A[5].split(','))<24
+    fin=min(int(q) for q in A[5].split(','))>=3*FPM
+    assert fin or max(int(q) for q in A[5].split(','))<3*FPM
     for j in range(9): row(6 if fin else 10,-H*(9-j)-.50,1 if j%2 else -1,x0=-.88 if fin else -P*5.5)
     for cx in (.29,.75,1.21,1.67): tube([tuple(p) for p in drop(cx)],YR,new)
     if fin: tube([tuple(p) for p in drop(A_)],YR,new)
@@ -201,7 +196,7 @@ elif what=='off':
             x=cx-.2;q=p+(tip-p)*((x-p[0])/(tip[0]-p[0]));o.append(T(lp(cx,tuple(q)),yarn))
     nrm_=lambda v:v/np.linalg.norm(v)
     def frame(f):
-        mv,t=f//8,(f%8+1)/8;o=[]
+        mv,t=f//FPM,(f%FPM+1)/FPM;o=[]
         if mv==0:
             zR=-.24+.24*cl((t-.55)/.4);xR=-.38-.52*cl(t/.45);xL=-.36-.66*cl((t-.5)/.45)
             left((xL,0,0),o);o.append(needle((9,0,zR),(xR,0,zR),.5));o.append(T(lp(A_,(A_,0,zR))))
@@ -242,7 +237,7 @@ elif what=='purl':
     ml=int(np.argmin(np.linalg.norm(ar_-(c-pr*R_*.75+V(.02,-R_*.85,0)),axis=1)))
     hand=[V(*h) for h in((xs+1.4,-.75,-2.4),(xs+1.3,-1.1,.5),(xs+.2,-1.0,1.5),(xs-.7,-.1,1.7),(xs-1.4,-.1,.5),(xs-.7,-1.0,-.5),(xs+3.4,-.7,-1.5))]
     def frame(f):
-        mv,t=f//8,ez((f%8+1)/8);L=li;lx=.62
+        mv,t=f//FPM,ez((f%FPM+1)/FPM);L=li;lx=.62
         if mv==0: tip,d=tip1-d1*(1.45*(1-t)),d1;Y=in0;g=cl((t-.15)/.5);L=l0*(1-g)+li*g
         elif mv==1:
             tip,d=tip1,d1;m_=int(round(6+(ml-6)*t/.8 if t<.8 else ml+(len(ar_)-1-ml)*(t-.8)/.2));m_=max(6,m_);q_=min(5.999,t*6);j_=int(q_);h=hand[j_]*(1-q_+j_)+hand[j_+1]*(q_-j_)
@@ -271,7 +266,7 @@ elif what=='stitch':
     in0,ar,th,of=map(rs,(Yin,Yar,Yth,Yof));l0,l1=rs(L0),rs(L1)
     hand=[np.array(h,float) for h in((xs+2.6,.5,-3.2),(xs+2.2,1.3,.6),(xs-.2,1.4,2.6),(xs-1.6,.2,2.2),(xs-.6,-1.3,1.2),(xs+1.8,-.8,.9),(xs+3.4,.2,-.4))]
     def frame(f):
-        mv,t=f//8,ease((f%8+1)/8);L=l0;lx=.62
+        mv,t=f//FPM,ease((f%FPM+1)/FPM);L=l0;lx=.62
         if mv==0:
             tip,d=tip1-d1*(1.75*(1-t)),d1;Y=in0
         elif mv==1:

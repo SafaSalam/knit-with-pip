@@ -1,7 +1,7 @@
 import bpy,math,sys,random
 import numpy as np
 from mathutils import Vector
-# usage: pip.py OUTDIR samples job...   job = home|homewide|shellK|blink|crown|friend, optionally :frames
+# usage: pip.py OUTDIR samples job...   job = room|head|eyes|happy|fl|fr|bow|crown|friend|shellK|ballN
 OUT=sys.argv[1];SMP=int(sys.argv[2]);JOBS=sys.argv[3:]
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;col=sc.collection
 def lin(h): return tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 if int(h[i:i+2],16)>10 else int(h[i:i+2],16)/255/12.92 for i in(1,3,5))
@@ -181,35 +181,35 @@ def room():
     mesh(v,[(i*n+j,(i+1)*n+j,(i+1)*n+(j+1)%n,i*n+(j+1)%n) for i in range(5) for j in range(n)],mat('#e8b98c',.8))
     for q in(.18,.36,.54): rr=.66+.2*q;sweep([(bx+rr*math.cos(a),.9+rr*math.sin(a),q) for a in np.linspace(0,2*math.pi,n)],[.05]*n,mat('#d9a273',.8),8)
     for x,y,z,r,h in((-.34,.8,.86,.36,'#ffc566'),(.32,.75,.88,.38,'#c5aef2'),(.02,1.2,1.05,.38,'#8fc7a4')): yarn((bx+x,y,z),r,h)
-room();P=snail('#ffe9cf','#f6d3b0','#e02850','#f6768f',None);SH={}
+RM=Group((0,0,0))
+with RM: room()
+P=snail('#ffe9cf','#f6d3b0','#e02850','#f6768f',None);SH={}
 
 ar((-4,-6,7),3.5,430,(1,.95,.92));ar((5,-4,4),3,150,(1,.80,.88));ar((0,-9,4),4,50,(1,.92,.95))
 w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(1,.88,.93,1);w.node_tree.nodes['Background'].inputs[1].default_value=.42
 cam=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',cam);col.objects.link(co);sc.camera=co
 t=Vector((.08,0,1.45));co.location=(0,-16,3.0);co.rotation_euler=(t-co.location).to_track_quat('-Z','Y').to_euler();cam.sensor_fit='HORIZONTAL'
 sc.render.engine='CYCLES';sc.cycles.samples=SMP;sc.cycles.use_denoising=True;sc.cycles.max_bounces=5;sc.view_settings.view_transform='Standard';sc.render.use_persistent_data=False
-Z=3  # drawn three times too big, then shrunk, so stitches stay crisp
-CROP={'shell':(12,86,96,184),'blink':(74,96,124,152),'crown':(74,96,124,136),'friend':(74,150,130,212)}
-CR=FR_=None
+Z=6  # two picture pixels for every CSS pixel
+CROP={'shell':(26,96,92,180),'head':(74,112,122,176),'eyes':(80,130,120,162),'happy':(80,130,120,162),'fl':(74,96,98,132),'fr':(94,96,122,132),'bow':(74,146,118,178),'crown':(78,104,120,132),'friend':(72,146,130,206)}
+def catch(g,on):
+    for o in g.o:o.is_shadow_catcher=on
+from mathutils import Matrix
 for job in JOBS:
-    k,_,fr=job.partition(':');fr=[int(x) for x in fr.split(',')] if fr else range(12);wide=k=='homewide'
-    W=500 if wide else 130;sc.render.resolution_x=W*Z;sc.render.resolution_y=281*Z;cam.lens=36*16/5.0*130/W
-    n=int(k[5:]) if k.startswith('shell') else STAGES;kind='shell' if k.startswith('shell') else k
-    if n not in SH: SH[n]=shell(n)
-    for q,g in SH.items(): g.hide(q!=n)
-    P['shell']=SH[n];P['happy'].hide(kind!='blink');P['eyes'].hide(kind=='blink')
+    n=int(job[5:]) if job.startswith('shell') else None;kind='shell' if n is not None else 'ball' if job.startswith('ball') else job
+    if n is not None and n not in SH: SH[n]=shell(n)
     if kind=='crown' and 'crown' not in P: P['crown']=crown()
-    if 'crown' in P: P['crown'].hide(kind!='crown')
-    if kind=='friend' and FR_ is None:
-        from mathutils import Matrix
-        FR_=snail('#e6dbff','#cdb9f5','#ffc566','#ffc566',7);FR_['happy'].hide(True);OM=Matrix.Translation((1.42,-2.0,0))@Matrix.Scale(.42,4)
-    if FR_:
-        for g in FR_.values(): 
-            if g is not FR_['happy']: g.hide(kind!='friend')
-    sc.render.use_border=sc.render.use_crop_to_border=kind in CROP
-    if kind in CROP:
-        a,b,c,d=CROP[kind];r=sc.render;r.border_min_x=a/130;r.border_max_x=c/130;r.border_min_y=1-d/281;r.border_max_y=1-b/281
-    for f in fr:
-        pose(P,f)
-        if FR_: pose(FR_,f,2.1,OM)
-        sc.render.filepath=f'{OUT}/{k}_{f}.png';bpy.ops.render.render(write_still=True);print('DONE',k,f,flush=True)
+    if kind=='friend': FR=snail('#e6dbff','#cdb9f5','#ffc566','#ffc566',7);OM=Matrix.Translation((1.42,-2.0,0))@Matrix.Scale(.42,4);pose(FR,0,0,OM);FR['happy'].hide(True)
+    if kind=='ball':
+        with Group((0,0,0)) as BL: yarn((0,0,1.45),1.0,(YARN+['#fff0e2'])[int(job[4:])])
+    sc.render.film_transparent=kind!='room';sc.cycles.samples=SMP*(2 if kind in('room','ball') else 1)
+    RM.hide(kind not in('room','friend'));catch(RM,kind=='friend')
+    for k,g in P.items(): g.hide(not(k==kind or k=='body' and kind in('room','shell','head','bow')))
+    catch(P['body'],kind!='room')
+    for q,g in SH.items(): g.hide(q!=n)
+    r=sc.render;r.resolution_x=(500 if kind=='room' else 130)*Z;r.resolution_y=281*Z;cam.lens=36*16/5.0*130/(500 if kind=='room' else 130)
+    r.use_border=r.use_crop_to_border=kind in CROP
+    if kind in CROP: a,b,c,d=CROP[kind];r.border_min_x=a/130;r.border_max_x=c/130;r.border_min_y=1-d/281;r.border_max_y=1-b/281
+    if kind=='ball': r.resolution_x=r.resolution_y=144;cam.lens=36*16/2.12;co.location=(0,-16,1.45);co.rotation_euler=(math.pi/2,0,0)
+    r.image_settings.color_mode='RGBA';r.filepath=f'{OUT}/{job}.png';bpy.ops.render.render(write_still=True);print('DONE',job,flush=True)
+    if kind=='ball': BL.hide(True)
