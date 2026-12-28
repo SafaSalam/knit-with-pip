@@ -205,6 +205,7 @@ try {
   assert.equal(await page.locator('.scene img[src*="friend-"]').count(), 1);
   await shot('friend');
   await press('Check mine');
+  assert.ok(await page.locator('canvas').getAttribute('data-ready'), 'a downloaded picture shows straight away');
   await shot('check-purl');
   await press('Bumpy line');
   await page.waitForTimeout(200);
