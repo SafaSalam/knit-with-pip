@@ -51,7 +51,7 @@ Progress and photos stay in the browser on your device. Nothing is uploaded, so 
 - `src/lessons.ts`: every lesson's words, moves and goals
 - `src/progress.ts`: counting, saving, and how big the shell is
 - `src/app.tsx`: the screens
-- `src/art/`: the finished pixel animations
-- `art/`: Blender (`bpy`) scripts the animations came from. `pip.py` renders Pip, `yarn.py` the yarn and needles, `pack.py` packs frames into strips, `lettering.py` (with `parts.py`) draws the lettering and pearls. One art pixel is 3 CSS pixels.
+- `src/art/`: the finished pixel animations. `wide/` holds the same scenes for laptops, tablets and sideways phones; `src/fit.ts` decides which to use
+- `art/`: Blender (`bpy`) scripts the animations came from. `pip.py` renders Pip, `yarn.py` the yarn and needles, `pack.py` and `pack_wide.py` pack frames into strips (set `WIDE=500` when rendering for the wide ones), `lettering.py` (with `parts.py`) draws the lettering and pearls. One art pixel is 3 CSS pixels.
 
 Lettering is Bodoni Moda and Jersey 15, both under the SIL Open Font License.
