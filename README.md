@@ -1,8 +1,18 @@
 # Knit with Pip
 
+[![Open the app](https://img.shields.io/badge/Open%20the%20app-2EA44F)](https://safasalam.github.io/knit-with-pip/)
+![Preact](https://img.shields.io/badge/Preact-673AB8?logo=preact&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-5A0FC8?logo=pwa&logoColor=white)
+
 An app that teaches you to knit with real yarn. Pip is a snail with a very small shell, and it only grows when you tell the app you made something on your own needles.
 
 **Open it: https://safasalam.github.io/knit-with-pip/**
+
+| Pip at home | The first step of a slip knot |
+| --- | --- |
+| ![Pip at home](docs/screenshots/home.jpg) | ![The first step of a slip knot](docs/screenshots/slip-knot.jpg) |
 
 On a phone, use your browser's "Add to Home Screen" to keep it like an app.
 
