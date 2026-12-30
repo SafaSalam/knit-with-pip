@@ -10,6 +10,10 @@ An app that teaches you to knit with real yarn. Pip is a snail with a very small
 
 **Open it: https://safasalam.github.io/knit-with-pip/**
 
+| Pip at home | The first step of a slip knot |
+| --- | --- |
+| ![Pip at home](docs/screenshots/home.jpg) | ![The first step of a slip knot](docs/screenshots/slip-knot.jpg) |
+
 On a phone, use your browser's "Add to Home Screen" to keep it like an app.
 
 ## Lessons
